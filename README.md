@@ -1,51 +1,61 @@
-# Meat Shift
+# Meat Shift — scrolling-world revision
 
-A playable five-room precision platformer inspired by the movement and retry loop of Super Meat Boy, with original procedural pixel art. This is a mechanics study with custom tuning, not a recreation of the original game's code or assets.
+A browser precision platformer with original pixel art. The game fills the window; its level selector, scores, and settings appear only when paused.
 
-## Play locally
+## Playing
 
-Run `npm start` from this folder and open http://127.0.0.1:4173. There are no packages to install and no build step. The `dist` directory is also ready for any static web host. JavaScript modules need an HTTP server rather than opening the HTML file directly.
+Run `npm start`, then open http://127.0.0.1:4173. No dependencies or build step are required. The `dist` folder can be served by any static web host.
 
-Move with A/D or left/right arrows. Jump with Space, Z, W, or Up. Hold Shift or X to run. Release jump early for a short hop. Push toward a wall to slide, then press jump again to kick off. R restarts and Escape pauses. Touch controls appear on touchscreens.
+- A/D or left/right arrows move. Shift/X runs.
+- Space/Z/W/Up jumps. Hold for height, release for a short hop.
+- Push into a wall to slide; press jump again to kick upward and away.
+- R retries with the same blackout as a death. Escape/H opens the pause menu.
+- M toggles sound. F toggles fullscreen where supported.
+- Touchscreens have unobtrusive movement, jump, run, and pause buttons over the scene.
 
-Reach the mint-green friend. Collecting a bandage only counts if you finish that same attempt. Best times, bandages, completed rooms, deaths, sound preference, and ghost preference are saved in browser storage. Sound is opt-in. All five rooms are available immediately.
+Reach the mint-green friend. Each level leads directly into the next. Optional bandages are kept only when the same attempt reaches the exit. New maps use a separate save slot (`meat-shift-v2`), so old room records are not mistaken for records on the new courses. Sound and ghost preferences carry forward. The old save remains untouched.
 
-## The mechanics and what had to be built
+## What changed
 
-| System | Purpose and implementation |
-| --- | --- |
-| Horizontal movement | Acceleration, friction, 260 px/s walking, 400 px/s running, and strong air steering. The velocity carries into a jump. |
-| Variable jumps | A 650 px/s upward impulse and 1900 px/s² gravity. Releasing jump cuts upward speed so taps make short hops. |
-| Wall movement | Pushing toward a wall caps falling speed at 115 px/s. A fresh jump input kicks the player away at 320 px/s and upward at 625 px/s. A brief steering lock makes the push readable. |
-| Forgiving input | 85 ms of coyote time and 110 ms of jump buffering. These are tuning choices for this prototype, not a claim about the original game's exact constants. |
-| Collision | Axis-separated rectangle collision at a fixed 120 Hz simulation rate. Damage boxes are slightly smaller than the art. Saws use circle-to-rectangle checks. |
-| Hazards | Spikes, repeating moving saw paths, pits, and platforms that crumble 0.6 seconds after landing. |
-| Retry loop | One hit kills. A 230 ms particle burst leads straight back to a reset room. R gives an immediate manual restart. No limited lives or mid-room checkpoints. |
-| Level progression | Five small, handcrafted, single-screen rooms. Each introduces a mechanic before the finale combines them. |
-| Goals and rewards | Reach the friend, beat the target for A+, find one optional bandage per room, and improve the locally saved best time. |
-| Feedback | Original pixel characters, industrial scenery, particles, a little screen shake, and synthesized sound. Reduced-motion preferences suppress shake and particles. |
-| Ghost | Optional playback of the immediately preceding attempt at the same attempt time. It is visual only and cannot collide. |
-| Game states | Ready, playing, paused, dead/respawning, complete, and help. Backgrounding the page automatically pauses. |
-| Interface | Room selector, time/death/best counters, controls, help dialog, touch input, and campaign progress. |
+| System | Previous prototype | Current version |
+| --- | --- | --- |
+| Presentation | Website header, side panel, HUD, cards, footer | Full-window canvas, brief introductory text, pause-only menu |
+| Full jump | About 109 pixels | About 185 pixels with a quicker downward arc |
+| Horizontal top speed | 260 walk / 400 run | 240 walk / 340 run |
+| Wall jump | 625 vertical / 320 horizontal | 865 vertical / 200 horizontal, shorter steering lock |
+| Wall descent | Hard speed cap only while pressing into wall | Progressive braking, slow slide retained on release, brief detachment grace |
+| Death | 230 ms burst then immediate reappearance | Impact stop, rapid fade to full black, reset under black, brief reveal; about 640 ms total |
+| Camera | Fixed 960 × 540 room | Smooth horizontal/vertical follow with directional look-ahead and world bounds |
+| Levels | Five single-screen rooms | Five scrolling routes with ascent, leftward travel, vertical shafts, and switchbacks |
 
-## Five-level progression
+Physics runs at 120 Hz. Vertical and horizontal collision remain separate, with forgiving damage boxes. A 100 ms ledge grace period and 120 ms jump buffer are retained. Wall grace lasts 140 ms, with a short 100 ms detachment delay to accept direction-before-jump inputs. These are custom tuning values, not a reconstruction of Team Meat's original constants.
 
-1. **The First Cut** — three stepped platforms teach speed, variable jumps, and a simple spike obstacle.
-2. **Cling Film** — a shaft teaches wall slides and repeated wall kicks before a raised exit route.
-3. **Safety Third** — moving saws test the timing and takeoff position of familiar jumps.
-4. **Falling Apart** — short-lived floors reward planning the next jump before landing.
-5. **The Last Shift** — a wall climb, spikes, moving saws, and crumbling platforms combine the previous lessons.
+## The five routes
 
-## Project structure
+1. **Higher Ground** — 2200 × 1060; a diagonal climb through progressively higher industrial rooftops.
+2. **Wrong Way** — 2460 × 1060; starts at the right and climbs to the left through moving saws.
+3. **The Chimney** — 1120 × 2240; a long wall-jumping ascent, changing sides to avoid hazards.
+4. **Switchback** — 2160 × 1730; climbs right, turns at the top, then returns left along raised platforms.
+5. **Overtime** — 2640 × 2030; a wall climb leads across a rising skyline, with crumbling platforms and a final turn back left.
 
-- `dist/engine.js`: deterministic physics and room state, independent of rendering.
-- `dist/levels.js`: editable room geometry, spawn/exit positions, hazards, collectibles, and target times.
-- `dist/renderer.js`: Canvas pixel art, scenery, characters, animated hazards, and particles.
-- `dist/game.js`: input, fixed-step loop, sound, UI, and browser persistence.
-- `dist/index.html` and `dist/style.css`: responsive game shell and instructions.
-- `tests/game.test.mjs`: complete-room routes and focused physics/retry checks. Run `npm test`.
-- `tests/solve.mjs`: deterministic route runner and optional seeded route search using normal controls.
+These larger scrolling routes are a requested departure from the original game's emphasis on short, quickly readable challenges. Painted arrows and camera look-ahead keep the route understandable. There are no limited lives or loading screens between attempts.
 
-The scope intentionally excludes bosses, unlockable characters, warp zones, a level editor, online leaderboards, gamepad support, and the original game's simultaneous multi-attempt replay. Those are later expansions; movement feel, collision, fast retries, and good level layouts form the playable foundation.
+## What the original developers said
 
-Reference for the original game's wall-leaping, saws, crumbling environments, and wider features: [Super Meat Boy's official Steam listing](https://store.steampowered.com/app/40800/Super_Meat_Boy/).
+**Tune controls through play, then build for them.** In their 2010 interview, Team Meat described using simple test levels to tune air friction and wall jumps. They added wall-contact forgiveness after observing players press away before jumping. That informed this revision's wall grace, stronger air control, and repeated-route tests. [Team Meat interview, Gamereactor](https://www.gamereactor.eu/team-meat-vs-the-world-part-1/)
+
+**Reduce frustration around difficulty.** Their postmortem emphasized unlimited attempts, short respawn times, readable goals, and positive feedback. It also described the completed-level replay as a way to show improvement. Here the blackout adds weight without turning each mistake into a long wait. [Team Meat's postmortem](https://www.gamedeveloper.com/audio/postmortem-team-meat-s-i-super-meat-boy-i-)
+
+**Build for feel rather than realistic physics.** Refenes described the movement as the result of iteration rather than physical accuracy. He also described a custom engine, layered PNG artwork in the original game, small level-data files, and cached visual palettes that kept loading quick. Our equivalent is a small, custom movement simulation, original Canvas sprites, and in-memory room resets; rebuilding their engine is unnecessary for the same design principles. [Tommy Refenes interview, Isetta Team](https://github.com/Isetta-Team/Isetta-Website-Raw/blob/master/docs/interviews/TommyRefenes-interview.md)
+
+## Code and verification
+
+- `dist/engine.js`: physics, collision, hazards, collectibles, death/reveal states.
+- `dist/camera.js`: bounded camera follow and the blackout envelope.
+- `dist/levels.js`: world dimensions, geometry, hazards, and directional cues.
+- `dist/renderer.js`: scenery, pixel characters, particles, parallax, camera transforms.
+- `dist/game.js`: input, sound, pause menu, automatic progression, storage.
+- `tests/solve.mjs`: complete-route simulation using ordinary control inputs, without teleportation or disabling hazards.
+- `tests/game.test.mjs`: route, physics, camera, and retry regression checks. Run `npm test`.
+
+The game is a mechanics study with original art and custom tuning. It does not include the original game's bosses, characters, level editor, music, or simultaneous multi-attempt replay.

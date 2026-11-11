@@ -1,39 +1,12 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#191a18"><meta name="description" content="Small hero. Big problems. Five handmade rooms of jumps, wall kicks, sharp things, and second chances.">
-  <title>Meat Shift — One more try.</title><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
-</head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#253831"><meta name="description" content="A precision platformer across five scrolling worlds. Climb, slide, jump, try again."><title>Meat Shift</title><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css"></head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Meat Shift home"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 5h25v4h4v23H4z"/><path fill="#191a18" d="M10 14h5v7h-5zm13 0h5v7h-5zM14 25h10v3H14z"/><path fill="#f9e8ca" d="M6 7h10v3H6z"/></svg>MEAT<span>SHIFT</span><small>™</small></a>
-      <span class="edition">A SMALL GAME ABOUT NOT GIVING UP.</span>
-      <nav aria-label="Game options"><button class="quiet" id="helpButton"><span aria-hidden="true">⌘</span> How to play</button><button class="icon-button" id="soundButton" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false">♪<span class="sound-slash">/</span></button></nav>
-    </header>
-    <main>
-      <section class="intro"><div><div class="eyebrow"><span class="live-dot"></span> PRECISION PLATFORMER <span class="sep">/</span> VOL. 01</div><h1>Small hero. <span>Big problems.</span></h1></div><p>Run. Jump. Miss. Repeat.<br>Five rooms. As many tries as it takes.</p></section>
-      <div class="game-layout">
-        <aside class="campaign"><div class="section-label">THE NIGHT SHIFT <span>05 ROOMS</span></div><div class="level-list" id="levelList"></div><div class="campaign-bottom"><div class="progress-label"><span>Shift progress</span><strong id="progressCount">0 / 5</strong></div><div class="progress-track"><span id="progressFill"></span></div><p>Every room is open.<br>Every attempt is a little closer.</p><div class="collection"><span class="bandage-icon" aria-hidden="true">✚</span><span>BANDAGES</span><strong id="bandageCount">0 / 5</strong></div></div></aside>
-        <section class="play-area" aria-label="Meat Shift game">
-          <div class="stage-heading"><div><span class="stage-index" id="stageIndex">01</span><h2 id="levelTitle">The First Cut</h2><span class="difficulty" id="difficulty">WARM-UP</span></div><div class="stage-actions"><button id="restartButton" class="icon-button" title="Restart (R)" aria-label="Restart level">↻</button><button id="pauseButton" class="icon-button" title="Pause (Escape)" aria-label="Pause game">Ⅱ</button></div></div>
-          <div class="viewport" id="viewport">
-            <canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Precision platformer. A and D to move, Space to jump, Shift to run, R to retry, Escape to pause." aria-describedby="controls"></canvas>
-            <div class="hud"><div><span>TIME</span><strong id="timer">00.00</strong></div><div><span>DEATHS</span><strong id="deaths">00</strong></div><div class="hud-best"><span>BEST</span><strong id="best">— —</strong></div><div class="hud-bandage" id="currentBandage" title="Optional bandage">✚</div></div>
-            <div class="game-overlay" id="overlay"><div class="overlay-card"><div class="overlay-tag" id="overlayTag">CLOCK IN. TRY AGAIN.</div><h3 id="overlayTitle">One more try.</h3><p id="overlayText">Find your friend. Try not to become confetti.</p><div id="resultStats" class="result-stats" hidden></div><button class="primary" id="playButton">Let’s go <span>→</span></button><button class="text-button" id="replayButton" hidden>Run it back ↻</button><small id="overlayHint">or press Space to start</small></div></div>
-            <div class="level-toast" id="toast" role="status"></div>
-          </div>
-          <div class="stage-footer"><p><span class="tip-star">✦</span><span id="levelTip">Hold jump to go higher. Hold Shift to run further.</span></p><button class="ghost-button" id="ghostButton" aria-pressed="false"><span>◌</span> Ghost <b id="ghostState">OFF</b></button></div>
-          <div class="touch-controls" aria-label="Touch controls"><div><button data-control="left" aria-label="Move left">←</button><button data-control="right" aria-label="Move right">→</button></div><div><button data-control="run" aria-label="Hold to run">RUN</button><button data-control="jump" aria-label="Jump">JUMP ↗</button></div></div>
-          <div class="controls" id="controls"><span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>SPACE</kbd> Jump <small>hold for height</small></span><span><kbd>SHIFT</kbd> Run</span><span><kbd>R</kbd> Retry</span><span><kbd>ESC</kbd> Pause</span></div>
-        </section>
-      </div>
-      <section class="principles" aria-label="The core mechanics"><div><span class="principle-num">01 /</span><h3>Feel the momentum.</h3><p>Build speed. Steer in the air. Tap for a hop, hold for a leap.</p></div><div><span class="principle-num">02 /</span><h3>The walls are a way up.</h3><p>Push into a wall to slow your fall. Jump again to kick off.</p></div><div><span class="principle-num">03 /</span><h3>Failure has no loading screen.</h3><p>One hit. A tiny explosion. You’re already trying again.</p></div></section>
-    </main>
-    <footer class="page-footer"><span>BUILT FOR THE “ONE MORE TRY” CROWD.</span><span>Original art. Inspired by precision platformers. <span class="footer-square">■</span></span></footer>
-  </div>
-  <dialog id="helpDialog" aria-labelledby="helpTitle"><button class="dialog-close icon-button" id="closeHelp" aria-label="Close instructions">×</button><div class="eyebrow">THE EMPLOYEE HANDBOOK</div><h2 id="helpTitle">A few survival tips.</h2><p class="dialog-lead">Reach the mint-green friend in each room. Everything sharp is bad news.</p><div class="help-grid"><article><h3>Move with intent</h3><p><b>A / D or arrows</b> move. Hold <b>Shift or X</b> to run. Momentum carries through jumps; steer in midair to correct your landing.</p></article><article><h3>Make every jump count</h3><p><b>Space, Z, W or ↑</b> jump. Release early for a short hop. Hold for full height. Push into a wall and press jump again to climb.</p></article><article><h3>Learn the room</h3><p>Saws and spikes reset you instantly. Cracked platforms last <b>0.6 seconds</b>. Press <b>R</b> for a fresh attempt or <b>Escape</b> to pause.</p></article><article><h3>Take the scenic route</h3><p>Collect a bandage <b>and finish that attempt</b> to keep it. Beat the target time for <b>A+</b>. Turn on Ghost to see your last attempt.</p></article></div><div class="help-note">Best times, completed rooms, bandages, and deaths save in this browser. Sound starts off. On touchscreens, use the buttons beneath the game.</div><button class="primary" id="helpDone">Got it. Back to the shift. <span>→</span></button></dialog>
-  <noscript>This game needs JavaScript enabled.</noscript><script type="module" src="./game.js"></script>
-</body>
-</html>
+  <canvas id="game" tabindex="0" role="application" aria-label="Meat Shift. A and D or arrows move, Space jumps, Shift runs, R retries, Escape pauses. Reach the green friend." aria-describedby="instructions"></canvas>
+  <p class="sr-only" id="instructions">Hold jump for height. Push into walls to slide and press jump again to climb. The camera follows you through the world. Press Escape for level selection, sound, and controls.</p>
+  <div id="hint" aria-hidden="true">A D / ← → move <span>SPACE jump</span> SHIFT run <span>ESC pause</span></div>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <button id="touchPause" aria-label="Pause game">Ⅱ</button>
+  <div class="touch-controls" aria-label="Touch controls"><div><button data-control="left" aria-label="Move left">←</button><button data-control="right" aria-label="Move right">→</button></div><div><button data-control="run" aria-label="Hold to run">RUN</button><button data-control="jump" aria-label="Jump">↗</button></div></div>
+  <dialog id="pauseMenu" aria-labelledby="pauseTitle"><div class="menu-content"><p class="eyebrow" id="menuTag">MEAT SHIFT</p><h1 id="pauseTitle">Take a breath.</h1><p id="runStats"></p><button class="resume" id="resumeButton">Keep going <span>→</span></button><div class="level-list" id="levelList" aria-label="Choose a level"></div><div class="options"><button id="soundButton" aria-pressed="false">Sound off</button><button id="ghostButton" aria-pressed="false">Ghost off</button><button id="fullscreenButton">Fullscreen</button></div><p class="controls">A / D or arrows · move<br>Space / Z / W / ↑ · jump (hold for height)<br>Shift / X · run &nbsp; R · retry &nbsp; Esc · pause<br>Push into a wall, then jump to climb.</p></div></dialog>
+  <noscript>Enable JavaScript to play Meat Shift.</noscript><script type="module" src="./game.js"></script>
+</body></html>
