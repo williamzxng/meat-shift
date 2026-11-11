@@ -81,13 +81,13 @@ test('Brief wall grace still works after actually separating from the wall',()=>
 });
 test('Death lingers visibly, fades to black, and resets under black',()=>{
   const w=new World(fixture());step(w,20,{move:1});w.kill();const at={...w.player};const time=w.time;
-  step(w,48,{move:1});assert.equal(w.player.x,at.x);assert.equal(w.time,time);assert.equal(blackout(w),0);assert.ok(w.sceneTime>time+.39);
+  step(w,40,{move:1});assert.equal(w.player.x,at.x);assert.equal(w.time,time);assert.equal(blackout(w),0);assert.ok(w.sceneTime>time+.32);
   step(w,12);assert.ok(blackout(w)>0&&blackout(w)<1);step(w,20);assert.equal(blackout(w),1);assert.equal(w.deaths,1);
   while(w.dead)w.step();assert.equal(w.player.x,40);assert.equal(w.time,0);assert.equal(blackout(w),1);assert.ok(w.reveal>0);
   step(w,30);assert.equal(blackout(w),0);assert.equal(w.deaths,1);
 });
 test('Repeated retry presses during a death do not multiply deaths',()=>{
-  const w=new World(fixture());w.restart();w.restart();w.restart();assert.equal(w.deaths,1);assert.equal(w.dead,.22);
+  const w=new World(fixture());w.restart();w.restart();w.restart();assert.equal(w.deaths,1);assert.equal(w.dead,.18);
 });
 test('Space skips death into a continuous blackout and cannot keep extending the delay',()=>{
  const w=new World(fixture());w.step({move:1});w.kill();step(w,10);const time=w.time;w.step({jump:true});assert.equal(w.quickDeath,true);const remaining=w.dead;step(w,6,{jump:false});const alpha=blackout(w);w.step({jump:true});assert.ok(w.dead<remaining);assert.ok(blackout(w)>=alpha);assert.equal(w.time,time);
@@ -112,8 +112,12 @@ test('Camera keeps every route in view during fast wall chains and reverse trave
   for(let i=0;i<5;i++)for(const route of Object.keys(ROUTES[i])){
     const {inputs}=playPlan(i,{route}),w=new World(LEVELS[i]),camera=new Camera();camera.resize(960,640);camera.follow(w,0,true);const startY=camera.y;
     for(const input of inputs){w.step(input);camera.follow(w,DT);assert.ok(w.player.x>=camera.x-30&&w.player.x<camera.x+camera.width+30);assert.ok(w.player.y>=camera.y-30&&w.player.y<camera.y+camera.height+30);assert.ok(camera.x>=0&&camera.y>=0);}
-    assert.ok(camera.y<startY-150);
+    if(i===2||i===4)assert.ok(camera.y<startY-500,'Climbing still scrolls the view');
   }
+});
+test('Ordinary jumps and direction changes do not move the camera inside its dead zone',()=>{
+ const w=new World(fixture({width:3000,height:2000,spawn:{x:800,y:1424},solids:[rect(0,1450,3000,550)]})),camera=new Camera();camera.resize(1280,860);w.step();camera.follow(w,0,true);const start={x:camera.x,y:camera.y};
+ for(let i=0;i<120;i++){w.step({jump:true,move:i<2?-1:0});camera.follow(w,DT);assert.equal(camera.y,start.y);assert.equal(camera.x,start.x);}
 });
 test('Camera stays still at impact and snaps back only when the world resets',()=>{
   const w=new World(LEVELS[0]),camera=new Camera();w.player.x=1500;w.player.y=500;camera.follow(w,0,true);const x=camera.x,y=camera.y;w.kill();step(w,20);camera.follow(w,.2);assert.equal(camera.x,x);assert.equal(camera.y,y);

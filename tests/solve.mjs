@@ -6,22 +6,22 @@ import {sampleFrames} from '../dist/replay.js';
 const at=(platform,f=.5,extra={})=>({platform,f,...extra});
 export const ROUTES=[
   {upper:[2,at(5,.12),6,7],lower:[2,at(8,.55,{fall:true}),at(9,.2),at(9,.85,{hop:true}),at(10,.15),at(10,.8,{hop:true}),at(7,.3)]},
-  {upper:[1,2,3,at(5,.96),11,6,7],lower:[1,2,at(8,.94,{fall:true}),at(8,.85),at(8,.55,{hop:true}),at(8,.35),at(8,.1,{hop:true}),10,6,7]},
+  {upper:[1,2,3,at(5,.96),11,6,7],lower:[1,2,at(8,.94,{fall:true}),at(8,.85),at(8,.55,{hop:true}),at(8,.4),at(8,.1,{hop:true}),10,6,7]},
   {right:[{x:738,y:1740,walk:true},5,7],left:[{x:478,y:1740,walk:true},at(3,.05),2,4,5,7]},
   {upper:[2,at(4,.15),at(5,.1),13,at(6,.8),7],lower:[2,8,9,10,11,at(12,.2),7]},
-  {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),11],shortcut:[2,8,12,at(7,.04),11]},
+  {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),15,11],shortcut:[2,8,12,at(7,.04),15,11]},
   {race:[1,at(2,.14),3,11,5,6,at(7,.18),8,9]}
 ];
-export const TIMING=[{}, {lower:36}, {left:0}, {upper:0,lower:111}, {outer:6,shortcut:39},{race:30}];
-export const BANDAGE_TIMING=[0,0,0,0,6,30];
+export const TIMING=[{}, {lower:0}, {left:0}, {upper:0,lower:129}, {outer:126,shortcut:39},{race:51}];
+export const BANDAGE_TIMING=[0,0,0,0,297,51];
 export const RIVAL_PLAN={waypoints:[10,1,at(2,.14),3,4,5,6,at(7,.18),13,8,9],spawn:{x:195,y:1624},runAt:85,rest:0,wait:0};
 export const BANDAGE_ROUTES=[
  [2,4,{x:526,y:244,collect:true},at(5,.12),6,7],
- [1,2,3,at(5,.96),{x:1000,y:262,collect:true},11,6,7],
- [{x:478,y:1740,walk:true},at(3,.05),6,{x:300,y:960,collect:true},2,4,5,7],
+ [1,2,3,at(5,.96),{x:1000,y:282,collect:true},11,6,7],
+ [{x:478,y:1740,walk:true},at(3,.05),6,{x:300,y:980,collect:true},2,4,5,7],
  [2,at(4,.15),at(5,.1),{x:1140,y:215,collect:true},13,at(6,.8),7],
- [2,8,{x:490,y:552,collect:true},at(7,.04),11],
- [1,at(2,.14),3,11,5,6,{x:1740,y:250,collect:true},at(7,.18),8,9]
+ [2,8,{x:490,y:552,collect:true},at(7,.04),15,11],
+ [1,at(2,.14),3,11,5,6,{x:1790,y:250,collect:true},at(7,.18),8,9]
 ];
 export function playPlan(i,plan={}){
  if(i===2&&plan.waypoints===BANDAGE_ROUTES[2])plan={runAt:160,...plan};

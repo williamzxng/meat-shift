@@ -6,7 +6,7 @@ export const PHYSICS = Object.freeze({
   gravity:2000, fallGravity:2800, jump:820, jumpCut:320,
   wallJump:950, wallKick:680, wallKickRun:830, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
   wallSlide:220, wallSlideStart:180, wallBrake:5000, maxFall:1100,
-  coyote:.10, buffer:.12, respawn:.90, reveal:.18, crumble:.72
+  coyote:.10, buffer:.12, respawn:.78, reveal:.14, deathHold:.38, deathFade:.14, crumble:.72
 });
 const approach=(v,t,a)=>v<t?Math.min(t,v+a):Math.max(t,v-a);
 export const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -38,7 +38,7 @@ export class World {
     if(this.dead||this.complete||this.reveal)return;
     this.dead=PHYSICS.respawn;this.deaths++;this.deathReason=reason;this.recordAttempt(false,reason);this.events.push({type:'death',reason,surface,x:this.player.x+11,y:this.player.y+13});
   }
-  requestRespawn(){if(this.dead>0&&!this.quickDeath){this.quickAlpha=Math.max(0,Math.min(1,(PHYSICS.respawn-this.dead-.44)/.18));this.quickDeath=true;this.dead=Math.min(this.dead,.22);this.quickDuration=this.dead;}}
+  requestRespawn(){if(this.dead>0&&!this.quickDeath){this.quickAlpha=Math.max(0,Math.min(1,(PHYSICS.respawn-this.dead-PHYSICS.deathHold)/PHYSICS.deathFade));this.quickDeath=true;this.dead=Math.min(this.dead,.18);this.quickDuration=this.dead;}}
   restart(){if(this.complete){this.reset(PHYSICS.reveal);return;}if(this.dead)this.requestRespawn();else this.kill('retry');}
   advanceScene(dt,runClock=true){if(runClock)this.sceneTime+=dt;for(const r of this.platforms)if(r.crack&&!r.gone){r.crack-=dt;if(r.crack<=0){r.crack=0;r.gone=true;this.events.push({type:'crumble',x:r.x+r.w/2,y:r.y});}}}
   wallContact(contacts){
