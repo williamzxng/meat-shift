@@ -17,9 +17,9 @@ export function drawRaceIntro(canvas,time,elapsed){
  const {c,w,h,scale}=cityBackdrop(canvas,time),t=Math.min(1,elapsed/2.3),ease=t*t*(3-2*t);
  c.fillStyle='#d2c5a0';for(let i=0;i<8;i++)for(let j=0;j<2;j++)if((i+j)%2===0)c.fillRect(-120+i*14,157+j*7,14,7);
  figure(c,-181,96,2.8,false,0,time,{grounded:true,mood:'goofy'});
- c.save();c.translate(125+ease*90,38-Math.sin(time*2)*6);c.scale(1.7,1.7);sprite(c,-8,37,-1,true,4,{mood:'worried'},time);villain(c,0,0,time);c.restore();
+ c.save();c.translate(-135+ease*280,-26-ease*35-Math.sin(time*2)*6);c.scale(1.7,1.7);sprite(c,-8,37,-1,true,4,{mood:'worried'},time);villain(c,0,0,time);c.restore();
  c.strokeStyle='#e5bd7e';c.lineWidth=3;c.beginPath();c.moveTo(-47,130);c.lineTo(100,130);c.lineTo(86,122);c.moveTo(100,130);c.lineTo(86,138);c.stroke();
- c.textAlign='center';c.fillStyle='#f2dfb4';c.font='44px Tiny5,monospace';c.fillText('ONE LAST CHASE.',0,-139);c.font='22px Tiny5,monospace';c.fillStyle='#c4cda9';c.fillText('BEAT THE WARDEN.',0,-106);c.restore();
+ c.textAlign='center';c.fillStyle='#f2dfb4';c.font='44px BarlowCondensed,Impact,sans-serif';c.fillText('ONE LAST CHASE.',0,-185);c.font='22px BarlowCondensed,Impact,sans-serif';c.fillStyle='#c4cda9';c.fillText('BEAT THE WARDEN.',0,-149);c.restore();
  c.setTransform(canvas.width/w,0,0,canvas.width/w,0,0);c.fillStyle='#081512';c.fillRect(0,0,w,h*.08);c.fillRect(0,h*.92,w,h*.08);
 }
 export function drawEnding(canvas,time,elapsed=3){

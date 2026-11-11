@@ -48,7 +48,8 @@ function scene(c,i,w,h,time,age,reduced){
   ship(c,279,111-lift,1.8,t,.04);
   // The abandoned flower is the visual link back to the first panel.
   c.strokeStyle='#72834e';c.lineWidth=3;c.beginPath();c.moveTo(163,220);c.lineTo(189,215);c.stroke();ellipse(c,189,215,6,5,'#eaa79a');
-  poly(c,[[48,39],[108,39],[108,81],[89,81],[79,99],[79,81],[48,81]],paper,ink,4);surprise(c,78,69,.65);
+  c.strokeStyle='#f5d9a2';c.lineWidth=5;c.lineCap='round';
+  for(let k=0;k<3;k++){c.beginPath();c.moveTo(176-k*7,45+k*19);c.lineTo(211-k*4,50+k*16);c.stroke();}c.lineCap='butt';
  }else if(i===3){
   burst(c,145,197,214,'#fff0bc66');dots(c,w,h,'#9d714124');
   actor(c,130,320,7.5,{angle:-.055,mood:age<.5?'idle':'surprised'},t,reduced);
@@ -64,8 +65,6 @@ function scene(c,i,w,h,time,age,reduced){
   burst(c,167,246,34,'#f6d39c');
   actor(c,290+dx,213-dy,4.6,{pose:2,mood:'goofy',angle:.22,state:{vx:650,vy:-600}},t,reduced);
   ship(c,695,64,1.12,t,-.12);actor(c,695,137,1.25,{friend:true,face:-1,pose:4,mood:'surprised'},t,reduced);
-  poly(c,[[418,73],[488,73],[488,115],[448,115],[433,130],[433,115],[418,115]],paper,ink,4);
-  for(let k=0;k<3;k++){c.fillStyle=ink;c.fillRect(431+k*17,94,7,7);}
   c.strokeStyle='#f1d9a3';c.lineWidth=3;c.beginPath();c.moveTo(431,155);c.quadraticCurveTo(485,134,565,138);c.moveTo(551,128);c.lineTo(565,138);c.lineTo(550,146);c.stroke();
  }
 }

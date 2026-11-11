@@ -31,7 +31,7 @@ test('All six stages can be selected immediately, including the boss; invalid st
 });
 test('The five-panel opening reveals automatically and accepts rapid advances',()=>{
  const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,140);assert.equal(s.panels,2);
- s.advanceComic();tick(s,16);s.advanceComic();tick(s,16);s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');tick(s,16);s.advanceComic();tick(s,75);assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'map');
+ s.advanceComic();tick(s,16);s.advanceComic();tick(s,16);s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');tick(s,16);s.advanceComic();tick(s,75);assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);
 });
 test('A successful course saves its grade before the close-up, then replay skips to the map',()=>{
  const s=new Session([flat,{...flat,id:'two'}],null);s.start(0);tick(s,30);finish(s);assert.ok(s.progress.levels[0].best>0);assert.equal(s.result.time,s.world.time);assert.equal(canEnterLevel(s.progress,1),true);s.beginReplay();s.finishReplay();assert.equal(s.mode,'map');s.finishReplay();assert.equal(s.mode,'map');

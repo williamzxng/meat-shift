@@ -51,6 +51,7 @@ const blocks=[
  {x:626,y:455,w:96,h:55,stack:true},{x:757,y:490,w:86,h:68,tone:1},{x:858,y:365,w:72,h:50,tone:2},
  {x:838,y:196,w:90,h:91,tone:2,tower:true},{x:899,y:279,w:42,h:47,tone:2}
 ];
+export function mapActorScale(width,height){const size=Math.max(.85,Math.min(1.7,Math.min(width/1000,height/600)));return {x:size/(width/1000),y:size/(height/600)};}
 export function drawCityMap(canvas,save,walker,selected,time,dt){
  const c=canvas.getContext('2d'),box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),pw=Math.round(box.width*ratio),ph=Math.round(box.height*ratio);if(!pw||!ph)return;
  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}c.setTransform(pw/1000,0,0,ph/600,0,0);c.imageSmoothingEnabled=false;
@@ -71,7 +72,7 @@ export function drawCityMap(canvas,save,walker,selected,time,dt){
  c.fillStyle='#4d5140';c.fillRect(438,158,61,35);for(let x=440;x<498;x+=8){c.fillStyle='#c5b481';c.fillRect(x,160,6,28);}c.fillStyle='#354c3c';c.fillRect(436,155,65,5);c.fillRect(436,190,65,5);c.fillStyle='#dbca98';c.fillRect(436,154,65,2);
  for(const [x,y] of [[176,442],[329,380],[274,284],[421,205],[674,238],[600,307],[808,346],[879,275]]){c.fillStyle='#3b5040';c.fillRect(x-4,y-27,3,26);c.fillStyle='#f1d798';c.fillRect(x-8,y-31,11,6);c.fillStyle='#ddcd8622';c.beginPath();c.ellipse(x,y,14,5,0,0,Math.PI*2);c.fill();}
  walker.select(selected);const p=walker.step(dt);
- const drawWalker=()=>{c.fillStyle='#1d3c2b88';c.beginPath();c.ellipse(p.x,p.y+2,14,5,0,0,Math.PI*2);c.fill();c.save();c.translate(p.x,p.y);c.scale(.9,.9);sprite(c,-11,-26,p.face,false,0,{grounded:true,vx:p.moving?250:0,stride:p.stride,mood:'goofy'},time);c.restore();};
+ const drawWalker=()=>{const scale=mapActorScale(box.width,box.height);c.save();c.translate(p.x,p.y);c.scale(scale.x,scale.y);c.fillStyle='#1d3c2b88';c.beginPath();c.ellipse(0,2,14,5,0,0,Math.PI*2);c.fill();sprite(c,-11,-26,p.face,false,0,{grounded:true,vx:p.moving?250:0,stride:p.stride,mood:'goofy'},time);c.restore();};
  // Sort by the ground contact point so alleyways occlude the walker naturally.
  [...blocks.map(b=>({y:b.y,draw:()=>building(c,b,time)})),{y:p.y,draw:drawWalker}].sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
  // Warehousing details have ground shadows rather than floating over the map.

@@ -10,7 +10,7 @@ export class Session{
   get fade(){const t=this.transition;if(!t)return 0;return t.age<.22?t.age/.22:t.age<.28?1:Math.max(0,1-(t.age-.28)/.28);}
   fadeTo(action){if(this.transition)return false;this.transition={age:0,switched:false,action};this.inputLock=1.15;this.events.push({type:'transition'});return true;}
   skip(){if(!this.ready)return false;if(this.mode==='raceintro')return this.fadeTo(()=>this.beginRace());if(this.mode==='outro'&&this.clock>=.8){return this.fadeTo(()=>this.beginReplay());}if(this.mode==='replay'){return this.fadeTo(()=>this.finishReplay());}return false;}
-  play(){if(this.progress.introSeen){this.mode='map';this.events.push({type:'map'});}else{this.mode='comic';this.clock=0;this.panels=1;}}
+  play(){this.mode='comic';this.clock=0;this.panels=1;}
   advanceComic(){if(this.mode!=='comic'||!this.ready)return;if(this.panels<5){this.panels++;this.clock=(this.panels-1)*COMIC_STEP;this.inputLock=.12;}else{this.fadeTo(()=>{this.progress.introSeen=true;this.mode='map';this.events.push({type:'map'});});}}
   start(index){
     if(!canEnterLevel(this.progress,index))return false;

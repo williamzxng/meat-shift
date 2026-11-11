@@ -1,15 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ChipMusic,musicTheme} from '../dist/music.js';
+import {Soundtrack,musicTheme} from '../dist/music.js';
+import {THEMES,scoreAt} from '../dist/score.js';
 function context(){
  const c={currentTime:0,sampleRate:8000,state:'running',destination:{},starts:[],gains:[]};
  const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){},setTargetAtTime(value){this.value=value;}});
  const node=()=>({connect(){},disconnect(){},start(t){assert.ok(t>=c.currentTime-.001);c.starts.push(t);},stop(){}});
- c.createGain=()=>{const n={...node(),gain:param()};c.gains.push(n);return n;};c.createOscillator=()=>({...node(),frequency:param()});c.createBufferSource=node;c.createBiquadFilter=()=>({...node(),frequency:param()});c.createBuffer=(n,size)=>({getChannelData:()=>new Float32Array(size)});return c;
+ c.createGain=()=>{const n={...node(),gain:param()};c.gains.push(n);return n;};c.createOscillator=()=>({...node(),frequency:param(),setPeriodicWave(){}});c.createBufferSource=node;c.createBiquadFilter=()=>({...node(),frequency:param(),Q:param()});c.createBuffer=(n,size)=>({getChannelData:()=>new Float32Array(size)});c.createDelay=()=>({...node(),delayTime:param()});c.createStereoPanner=()=>({...node(),pan:param()});c.createPeriodicWave=()=>({});return c;
 }
 test('Music schedules once on the audio clock, ducks on pause and mutes when hidden',()=>{
- const c=context(),m=new ChipMusic(c);m.update('playing',false,true);const count=c.starts.length;assert.ok(count>0);m.update('playing',false,true);assert.equal(c.starts.length,count);assert.equal(m.theme,'chase');assert.equal(m.bus.gain.value,.17);
- m.update('playing',false,true,true);assert.equal(m.bus.gain.value,.05);m.update('playing',false,false);assert.equal(m.bus.gain.value,0);assert.equal(c.starts.length,count);
- c.currentTime=100;m.update('playing',false,true,false,true);assert.equal(c.starts.length,count);m.update('playing',false,true);assert.ok(c.starts.length>count&&c.starts.length-count<12);
- m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'city');
+ const c=context(),m=new Soundtrack(c);m.update('playing',false,true);const count=c.starts.length;assert.ok(count>0);m.update('playing',false,true);assert.equal(c.starts.length,count);assert.equal(m.theme,'chase');assert.equal(m.bus.gain.value,.19);
+ m.update('playing',false,true,true);assert.equal(m.bus.gain.value,.055);m.update('playing',false,false);assert.equal(m.bus.gain.value,0);assert.equal(c.starts.length,count);
+ c.currentTime=100;m.update('playing',false,true,false,true);assert.equal(c.starts.length,count);const step=m.step;m.update('playing',false,true);assert.equal(m.step,step+1);c.currentTime+=.11;m.update('playing',false,true);assert.ok(c.starts.length>count&&c.starts.length-count<12);
+ m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'map');assert.equal(musicTheme('menu',true),'menu');assert.equal(musicTheme('outro',true),'ending');
+});
+test('Five distinct scores have long phrases, changing harmony, rests and a middle eight',()=>{
+ const melodies=new Set();for(const [name,t] of Object.entries(THEMES)){
+  assert.ok(32*4*60/t.bpm>45);melodies.add(JSON.stringify(t.melody));assert.equal(t.melody.length,8);
+  const sections=[0,128,256,384].map(start=>Array.from({length:128},(_,i)=>scoreAt(name,start+i)));assert.equal(new Set(sections.map(s=>JSON.stringify(s))).size,4);
+  for(let step=0;step<512;step++)for(const e of scoreAt(name,step)){assert.ok(e.volume>0&&e.volume<=1);if(e.midi!==undefined){assert.ok(e.midi>=30&&e.midi<=96);assert.ok(e.length>0);}}
+  assert.ok(t.melody.every(bar=>bar.length<8));assert.ok(new Set(t.progression).size>=4);
+ }assert.equal(melodies.size,5);
+});
+test('Changing screens releases previous voices without restarting music on deaths or pauses',()=>{
+ const c=context(),m=new Soundtrack(c);m.update('menu',false,true);const first=[...m.voices];c.currentTime=.5;m.update('map',false,true);assert.equal(m.theme,'map');assert.ok(first.every(v=>!m.voices.has(v)));
+ m.update('playing',false,true);const step=m.step;m.update('playing',false,true,true);m.update('playing',false,true,false);assert.equal(m.step,step);
 });
