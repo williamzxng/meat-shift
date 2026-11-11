@@ -1,5 +1,5 @@
 export function expression(state={},friend=false,pose=0,time=0){
- const mood=state.mood||(pose===4?'worried':state.vy>500?'scared':state.sliding?'determined':state.vy<-80?'surprised':Math.abs(state.vx||0)>100?'determined':friend?'hopeful':'idle');
+ const mood=state.mood||(pose===4?'worried':state.vy>500?'scared':state.vy<-80?'surprised':Math.abs(state.vx||0)>100||state.sliding?'goofy':friend?'hopeful':'idle');
  return {mood,blink:(time+(friend?1.7:0))%4.3>4.15,look:Math.abs(state.vx||0)>25?0:Math.round(Math.sin(time*.8+(friend?2:0)))};
 }
 export function sprite(ctx,x,y,face=1,friend=false,pose=0,state={},time=0,reduced=false){
@@ -17,11 +17,13 @@ export function sprite(ctx,x,y,face=1,friend=false,pose=0,state={},time=0,reduce
   ctx.fillStyle=dark;
   const leftArm=pose===4?-29:pose===3&&face<0?-24:-18+step*4,rightArm=pose===4?-29:pose===3&&face>0?-24:-18-step*4;
   ctx.fillRect(-17,leftArm,5,9);ctx.fillRect(12,rightArm,5,9);ctx.fillStyle=light;ctx.fillRect(-16,leftArm,3,3);ctx.fillRect(13,rightArm,3,3);
-  const f=expression(state,friend,pose,time),offset=(face<0?-2:2)+f.look,blink=f.blink,happy=f.mood==='happy',tense=f.mood==='determined',open=['scared','surprised','worried'].includes(f.mood),eyeH=blink?2:tense?5:7;
-  ctx.fillStyle='#fff0cb';ctx.fillRect(-8+offset,-21,5,eyeH);ctx.fillRect(2+offset,-21,5,eyeH);
-  if(!blink){ctx.fillStyle='#253128';ctx.fillRect(-6+offset,-19,3,Math.max(2,eyeH-2));ctx.fillRect(4+offset,-19,3,Math.max(2,eyeH-2));}
+  const f=expression(state,friend,pose,time),offset=(face<0?-1:1)+f.look,blink=f.blink,happy=f.mood==='happy',goofy=['goofy','determined'].includes(f.mood),open=['scared','surprised','worried'].includes(f.mood),eyeH=blink?2:7;
+  // Wide, level eyes and slightly uneven pupils keep the hero lovably vacant.
+  // Running changes his body animation, never adds a permanent scowl.
+  ctx.fillStyle='#fff0cb';ctx.fillRect(-8+offset,-21,6,eyeH);ctx.fillRect(3+offset,-21,6,eyeH);
+  if(!blink){ctx.fillStyle='#253128';ctx.fillRect(-6+offset,-18,3,4);ctx.fillRect(5+offset,-19,3,5);}
   ctx.fillStyle=friend?'#356353':'#702f2a';
-  if(tense){ctx.fillRect(-8+offset,-23,3,2);ctx.fillRect(-5+offset,-22,3,2);ctx.fillRect(2+offset,-22,3,2);ctx.fillRect(5+offset,-23,3,2);ctx.fillRect(-3+offset,-11,8,3);ctx.fillStyle='#ffe9bd';ctx.fillRect(-2+offset,-11,6,1);}
+  if(goofy){ctx.fillRect(-2+offset,-10,7,2);}
   else if(happy){ctx.fillRect(-4+offset,-11,9,3);ctx.fillRect(-2+offset,-8,5,2);ctx.fillStyle='#fff0cb';ctx.fillRect(-3+offset,-11,7,1);ctx.fillStyle=friend?'#e0a69a':'#fa9e7c';ctx.fillRect(-9,-14,3,2);ctx.fillRect(7,-14,3,2);}
   else if(open){ctx.fillRect(-1+offset,-11,4,5);ctx.fillStyle='#d68271';ctx.fillRect(offset,-8,2,2);}
   else{ctx.fillRect(-2+offset,-10,6,2);if(friend)ctx.fillRect(-3+offset,-11,1,2);}

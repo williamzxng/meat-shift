@@ -36,7 +36,7 @@ test('Unlocks require every preceding clear, including all five courses before t
  const restored=readProgress({getItem:k=>k===SAVE_KEY?JSON.stringify(progress):null},LEVELS);assert.equal(canEnterLevel(restored,5),false);assert.equal(nextLevel(restored),2);
 });
 test('The five-panel opening reveals automatically and accepts rapid advances',()=>{
- const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,110);assert.equal(s.panels,2);
+ const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,140);assert.equal(s.panels,2);
  s.advanceComic();tick(s,16);s.advanceComic();tick(s,16);s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');tick(s,16);s.advanceComic();tick(s,75);assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'map');
 });
 test('A successful course saves its grade before the close-up, then replay skips to the map',()=>{
@@ -131,5 +131,5 @@ test('The race intro is skippable once, is saved, and never returns on retry or 
  const reset=resetProgress({setItem:()=>{}},LEVELS,restored);assert.equal(reset.raceIntroSeen,false);
 });
 test('Faces react to movement, danger and reunion, with independent blinking',()=>{
- assert.equal(expression({vx:650}).mood,'determined');assert.equal(expression({vy:-500}).mood,'surprised');assert.equal(expression({vy:800}).mood,'scared');assert.equal(expression({mood:'happy'},true).mood,'happy');assert.equal(expression({},true,4).mood,'worried');assert.equal(expression({},false,0,4.2).blink,true);assert.equal(expression({},true,0,4.2).blink,false);
+ assert.equal(expression({vx:650}).mood,'goofy');assert.equal(expression({vy:-500}).mood,'surprised');assert.equal(expression({vy:800}).mood,'scared');assert.equal(expression({mood:'happy'},true).mood,'happy');assert.equal(expression({},true,4).mood,'worried');assert.equal(expression({},false,0,4.2).blink,true);assert.equal(expression({},true,0,4.2).blink,false);
 });

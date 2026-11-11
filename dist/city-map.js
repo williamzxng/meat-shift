@@ -71,7 +71,7 @@ export function drawCityMap(canvas,save,walker,selected,time,dt){
  c.fillStyle='#4d5140';c.fillRect(438,158,61,35);for(let x=440;x<498;x+=8){c.fillStyle='#c5b481';c.fillRect(x,160,6,28);}c.fillStyle='#354c3c';c.fillRect(436,155,65,5);c.fillRect(436,190,65,5);c.fillStyle='#dbca98';c.fillRect(436,154,65,2);
  for(const [x,y] of [[176,442],[329,380],[274,284],[421,205],[674,238],[600,307],[808,346],[879,275]]){c.fillStyle='#3b5040';c.fillRect(x-4,y-27,3,26);c.fillStyle='#f1d798';c.fillRect(x-8,y-31,11,6);c.fillStyle='#ddcd8622';c.beginPath();c.ellipse(x,y,14,5,0,0,Math.PI*2);c.fill();}
  walker.select(selected);const p=walker.step(dt);
- const drawWalker=()=>{c.fillStyle='#1d3c2b88';c.beginPath();c.ellipse(p.x,p.y+2,14,5,0,0,Math.PI*2);c.fill();c.save();c.translate(p.x,p.y);c.scale(.9,.9);sprite(c,-11,-26,p.face,false,0,{grounded:true,vx:p.moving?250:0,stride:p.stride,mood:'determined'},time);c.restore();};
+ const drawWalker=()=>{c.fillStyle='#1d3c2b88';c.beginPath();c.ellipse(p.x,p.y+2,14,5,0,0,Math.PI*2);c.fill();c.save();c.translate(p.x,p.y);c.scale(.9,.9);sprite(c,-11,-26,p.face,false,0,{grounded:true,vx:p.moving?250:0,stride:p.stride,mood:'goofy'},time);c.restore();};
  // Sort by the ground contact point so alleyways occlude the walker naturally.
  [...blocks.map(b=>({y:b.y,draw:()=>building(c,b,time)})),{y:p.y,draw:drawWalker}].sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
  // Warehousing details have ground shadows rather than floating over the map.

@@ -108,6 +108,7 @@ document.querySelectorAll('[data-control]').forEach(button=>{button.addEventList
 function updateHUD(){
  const w=session.world,mode=session.mode,visibility=String(1-blackout(w));$('hud').style.opacity=visibility;$('raceHud').style.opacity=visibility;
  $('screenFade').style.opacity=String(session.fade);$('outroSkip').hidden=!(['outro','raceintro'].includes(mode)&&session.clock>=(mode==='outro'?.8:.5));$('outroSkip').disabled=!session.ready;$('skipReplay').disabled=!session.ready;$('startLevelButton').disabled=!session.ready||!frontend.walker.arrived;$('comicNext').disabled=!session.ready;
+ if(mode==='comic')text('comicAction',session.panels>=5?'Let’s go':'Next panel');
  text('timer',timerText(w.time));
  $('raceLost').hidden=!(mode==='playing'&&w.dead>0&&w.deathReason==='race'&&blackout(w)<.5);
  if(w.level.boss&&['playing','raceintro','paused'].includes(mode)){const p=session.rivalPose();$('youDot').style.left=(clamp((w.player.x-w.level.spawn.x)/(w.level.goal.x-w.level.spawn.x),0,1)*100)+'%';$('rivalDot').style.left=(clamp((p.x-w.level.spawn.x)/(w.level.goal.x-w.level.spawn.x),0,1)*100)+'%';}
@@ -118,7 +119,7 @@ function frame(now){
  if(session.mode!=='paused'){acc+=dt;while(acc>=DT){session.tick(input(),DT);consumeEvents();acc-=DT;}if(['playing','outro','raceintro'].includes(session.mode))renderer.update(dt,session.world);}else acc=0;
  if(session.mode!=='paused')visualTime+=dt;syncScreen();updateHUD();
  const mode=session.mode==='paused'?session.resumeMode:session.mode;
- if(mode==='comic')drawComic(canvas,session.panels,visualTime);
+ if(mode==='comic')drawComic(canvas,session.panels,visualTime,session.clock,renderer.reduced);
  else if(mode==='ending')drawEnding(canvas,visualTime,session.clock);
  else if(mode==='raceintro')drawRaceIntro(canvas,visualTime,session.clock);
  else if(mode==='menu')frontend.home(visualTime,renderer.reduced);

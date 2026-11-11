@@ -1,3 +1,4 @@
+import {COMIC_STEP} from './comic.js';
 import {World,PHYSICS} from './engine.js';
 import {replayInfo,sampleFrames} from './replay.js';
 import {canEnterLevel,readProgress,recordClear} from './progress.js';
@@ -9,7 +10,7 @@ export class Session{
   fadeTo(action){if(this.transition)return false;this.transition={age:0,switched:false,action};this.inputLock=1.15;this.events.push({type:'transition'});return true;}
   skip(){if(!this.ready)return false;if(this.mode==='raceintro')return this.fadeTo(()=>this.beginRace());if(this.mode==='outro'&&this.clock>=.8){return this.fadeTo(()=>this.beginReplay());}if(this.mode==='replay'){return this.fadeTo(()=>this.finishReplay());}return false;}
   play(){if(this.progress.introSeen){this.mode='map';this.events.push({type:'map'});}else{this.mode='comic';this.clock=0;this.panels=1;}}
-  advanceComic(){if(this.mode!=='comic'||!this.ready)return;if(this.panels<5){this.panels++;this.clock=(this.panels-1)*.85;this.inputLock=.12;}else{this.fadeTo(()=>{this.progress.introSeen=true;this.mode='map';this.events.push({type:'map'});});}}
+  advanceComic(){if(this.mode!=='comic'||!this.ready)return;if(this.panels<5){this.panels++;this.clock=(this.panels-1)*COMIC_STEP;this.inputLock=.12;}else{this.fadeTo(()=>{this.progress.introSeen=true;this.mode='map';this.events.push({type:'map'});});}}
   start(index){
     if(!canEnterLevel(this.progress,index))return false;
     this.index=index;this.world=new World(this.levels[index]);this.world.reveal=PHYSICS.reveal;this.world.events=[];
@@ -26,7 +27,7 @@ export class Session{
     if(this.mode==='paused')return;
     this.inputLock=Math.max(0,this.inputLock-dt);
     if(this.transition){const t=this.transition;t.age+=dt;if(t.age>=.25&&!t.switched){t.switched=true;t.action();}if(t.age>=.56){this.transition=null;this.inputLock=Math.max(this.inputLock,.35);}return;}
-    if(this.mode==='comic'){this.clock+=dt;this.panels=Math.max(this.panels,Math.min(5,1+Math.floor(this.clock/.85)));}
+    if(this.mode==='comic'){this.clock+=dt;this.panels=Math.max(this.panels,Math.min(5,1+Math.floor(this.clock/COMIC_STEP)));}
     else if(this.mode==='ending')this.clock+=dt;
     else if(this.mode==='playing'){
       this.world.opponent=this.rivalPose(this.world.time);this.world.step(input,dt);
