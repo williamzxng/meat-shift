@@ -1,5 +1,6 @@
 import {sawPosition,PHYSICS} from './engine.js';
-import {Camera,blackout,clamp,viewportFor} from './camera.js';
+import {Camera,blackout,clamp,viewportFor,endingCamera} from './camera.js';
+import {ATTACK,attackPose} from './boss.js';
 import {sampleFrames} from './replay.js';
 import {BloodLayer} from './blood.js';
 import {sprite,villain,endingPose} from './actors.js';
@@ -19,6 +20,7 @@ export class Renderer{
   setLevel(level,index,world){this.level=level;this.index=index;this.world=world;this.particles=[];this.blood=new BloodLayer();this.echoes=[];this.intro=3;this.camera.follow(world,0,true);}
   emit(e){
     const {type,x,y}=e;
+    if(type==='complete')this.outroCamera={x:this.camera.x,y:this.camera.y,width:this.camera.width,height:this.camera.height,scale:this.scale};
     if(type==='spawn'){this.camera.follow(this.world,0,true);this.squash=.28;this.spawnEffect=.46;this.echoes=[];this.blood.last=null;return;}
     if(type==='death'){this.shake=this.reduced?0:11;this.blood.splash(this.world,e.surface,x,y);}
     if(type==='land'){this.squash=.13;if(e.impact>850&&!this.reduced)this.shake=2;}
@@ -36,7 +38,7 @@ export class Renderer{
     if(!world.dead&&!p.grounded&&Math.abs(p.vx)>420&&!this.reduced&&this.echoClock>.035){this.echoes.push({x:p.x,y:p.y,face:p.face,life:.14});this.echoClock=0;}
     this.blood.contact(world);
     if(!world.dead&&!world.complete&&!this.reduced&&(p.sliding||(p.grounded&&Math.abs(p.vx)>100))&&Math.random()<.45){this.particles.push({x:p.sliding?p.x+(p.wall===1?23:-2):p.x+11,y:p.sliding?p.y+20:p.y+23,vx:-p.face*(20+Math.random()*70),vy:-Math.random()*70,life:.5,color:'#d94a3b',size:2,blood:true});}
-    this.camera.follow(world,dt);
+    if(!world.complete)this.camera.follow(world,dt);
   }
   scenery(t){
     const c=this.ctx,a=this.camera,w=a.width,h=a.height;
@@ -105,12 +107,21 @@ export class Renderer{
   }
   sprite(x,y,face=1,friend=false,pose=0,state={},time=0){sprite(this.ctx,x,y,face,friend,pose,state,time,this.reduced);}
   actor(p,time,extra={}){this.sprite(p.x,p.y,p.face,false,p.sliding?3:p.vy<-80?2:0,{...p,...extra},time);}
+  attacks(attacks,time){
+    const c=this.ctx;
+    for(const a of attacks){const q=attackPose(a,time);if(q.age<0||q.age>ATTACK.warning+ATTACK.flight+ATTACK.blast)continue;
+      c.save();c.strokeStyle='#ffd29a';c.lineWidth=2;c.fillStyle='#f07e5b';
+      if(q.phase!=='blast'){c.globalAlpha=.75+.18*Math.sin(time*22);c.fillStyle='#ff694833';c.beginPath();c.arc(a.tx,a.ty,a.r,0,Math.PI*2);c.fill();c.setLineDash([5,5]);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(a.tx-8,a.ty);c.lineTo(a.tx+8,a.ty);c.moveTo(a.tx,a.ty-8);c.lineTo(a.tx,a.ty+8);c.stroke();c.globalAlpha=1;}
+      if(q.phase==='warning'){c.translate(a.sx,a.sy);c.strokeStyle='#f4c395';c.lineWidth=3;c.beginPath();c.arc(0,-14,20+Math.sin(time*25)*3,0,Math.PI*2);c.stroke();}
+      else if(q.phase==='flight'){c.translate(q.x,q.y);c.rotate(time*13);c.fillStyle='#333044';c.fillRect(-10,-10,20,20);c.fillStyle='#f39264';c.fillRect(-7,-7,14,14);c.fillStyle='#fbdfaf';c.fillRect(-3,-3,6,6);for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillRect(10,-2,7,4);}}
+      else{const t=(q.age-ATTACK.warning-ATTACK.flight)/ATTACK.blast;c.translate(a.tx,a.ty);c.globalAlpha=1-t;c.fillStyle='#ef775b99';c.beginPath();c.arc(0,0,a.r,0,Math.PI*2);c.fill();c.strokeStyle='#ffe0a8';c.lineWidth=5*(1-t)+1;c.beginPath();c.arc(0,0,a.r*(.5+t*.5),0,Math.PI*2);c.stroke();for(let i=0;i<12;i++){const angle=i*Math.PI/6;c.fillStyle=i%2?'#ffd49d':'#f47857';c.fillRect(Math.cos(angle)*a.r*t*1.5-3,Math.sin(angle)*a.r*t*1.5-3,6,6);}}
+      c.restore();
+    }
+  }
   draw(world,time,options={}){
     const originalCamera=this.camera,originalScale=this.scale,replay=options.replay;
     if(options.outro!==undefined){
-      const t=clamp(options.outro/.65,0,1),ease=t*t*(3-2*t),zoom=1+ease*1.05,g=this.level.goal;
-      this.scale*=zoom;const width=this.pixelWidth/this.scale,height=this.pixelHeight/this.scale;
-      this.camera={x:originalCamera.x+(g.x-70-width/2-originalCamera.x)*ease,y:originalCamera.y+(g.y-60-height/2-originalCamera.y)*ease,width,height};
+      const shot=endingCamera(this.outroCamera||{...originalCamera,scale:originalScale},this.level.goal,this.pixelWidth,this.pixelHeight,options.outro);this.scale=shot.scale;this.camera=shot;
     }
     if(replay){
       this.scale=Math.min((this.pixelWidth-60)/this.level.width,(this.pixelHeight-180)/this.level.height);
@@ -128,6 +139,8 @@ export class Renderer{
     }
     const hazardTime=replay?replay.time:world.sceneTime;for(const s of this.level.saws)this.saw(s,hazardTime);
     this.blood.draw(c,world,hazardTime,this.reduced);
+    if(!replay)this.attacks(world.boss?.history||[],world.sceneTime);
+    else for(const track of world.attempts)this.attacks(track.attacks||[],replay.time);
     const g=this.level.goal,glow=c.createRadialGradient(g.x+13,g.y+15,4,g.x+13,g.y+15,75);glow.addColorStop(0,'#c6efad45');glow.addColorStop(1,'#c6efad00');c.fillStyle=glow;c.fillRect(g.x-65,g.y-65,160,160);c.fillStyle='#c6e8ac60';c.fillRect(g.x-10,g.y+g.h-1,47,3);
     if(options.outro!==undefined){
       const ending=endingPose(this.level,options.outro),v=ending.villain;
@@ -145,7 +158,6 @@ export class Renderer{
           const age=replay.time-track.duration;if(age<.6){c.globalAlpha=1-age/.6;c.strokeStyle='#ff8466';c.lineWidth=3;const r=age*55+4;for(let k=0;k<8;k++){const angle=k*Math.PI/4;c.beginPath();c.moveTo(p.x+11+Math.cos(angle)*r,p.y+13+Math.sin(angle)*r);c.lineTo(p.x+11+Math.cos(angle)*(r+8),p.y+13+Math.sin(angle)*(r+8));c.stroke();}}continue;
         }
         c.globalAlpha=track.success?1:.48;
-        if(track.success){c.strokeStyle='#f6e3b191';c.lineWidth=3;c.beginPath();const recent=track.frames.filter(f=>f.t<=replay.time&&f.t>replay.time-.5);recent.forEach((f,i)=>i?c.lineTo(f.x+11,f.y+13):c.moveTo(f.x+11,f.y+13));c.stroke();}
         this.actor(p,replay.time);
       }c.globalAlpha=1;
     }else{

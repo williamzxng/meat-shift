@@ -1,9 +1,10 @@
 import {compactAttempts,thinFrames} from './replay.js';
+import {BossFight} from './boss.js';
 export const DT = 1 / 120;
 export const PHYSICS = Object.freeze({
-  walk:380, run:560, accel:6800, airAccel:4600, friction:4800, airFriction:160,
-  gravity:2000, fallGravity:2800, jump:875, jumpCut:320,
-  wallJump:1100, wallKick:560, wallKickRun:690, wallKickClimb:350, wallLock:.035, wallGrace:.12, wallDetach:0,
+  walk:420, run:650, accel:6400, airAccel:4300, friction:4200, airFriction:130,
+  gravity:2000, fallGravity:2800, jump:820, jumpCut:320,
+  wallJump:950, wallKick:680, wallKickRun:830, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
   wallSlide:220, wallSlideStart:180, wallBrake:5000, maxFall:1100,
   coyote:.10, buffer:.12, respawn:.90, reveal:.18, crumble:.72
 });
@@ -20,7 +21,7 @@ export class World {
   reset(reveal=0){
     this.player={...this.level.spawn,w:22,h:26,vx:0,vy:0,grounded:false,wall:0,face:this.level.direction||1,lock:0,launch:0,sliding:false,stride:0};
     this.platforms=this.level.solids.map(r=>({...r,crack:0,gone:false}));
-    this.time=0;this.sceneTime=0;this.started=false;this.dead=0;this.quickDeath=false;this.reveal=reveal;this.complete=false;this.collected=false;
+    this.time=0;this.sceneTime=0;this.started=true;this.dead=0;this.quickDeath=false;this.reveal=reveal;this.complete=false;this.collected=false;this.boss=this.level.boss?new BossFight():null;
     this.coyote=0;this.buffer=0;this.prevJump=false;this.wallGrace=0;this.lastWall=0;this.wallTime=0;this.detachTime=0;
     this.frames=[];this.frame=0;this.recordEvery=4;this.recordFrame();this.events.push({type:'spawn'});
   }
@@ -30,7 +31,7 @@ export class World {
     if(this.frames.length>18000){this.frames=thinFrames(this.frames);this.recordEvery*=2;}
   }
   recordAttempt(success,reason='finish'){
-    this.recordFrame();this.attempts.push({frames:this.frames,duration:this.time,success,reason});
+    this.recordFrame();this.attempts.push({frames:this.frames,duration:this.time,success,reason,attacks:this.boss?.history||[]});
     compactAttempts(this.attempts);if(!success)this.lastGhost=this.attempts.at(-1).frames;
   }
   kill(reason='hazard',surface=null){
@@ -69,7 +70,7 @@ export class World {
       else if((wall||this.wallGrace>0)&&!p.lock){
         const side=wall||this.lastWall;
         const kick=move===side?F.wallKickClimb:input.run?F.wallKickRun:F.wallKick;
-        p.vy=-F.wallJump;p.vx=-side*kick;p.lock=F.wallLock;p.launch=.22;p.face=-side;
+        p.vy=-F.wallJump;p.vx=-side*kick;p.lock=F.wallLock;p.launch=.32;p.face=-side;
         this.buffer=0;this.wallGrace=0;this.wallTime=0;this.detachTime=0;wall=0;
         this.events.push({type:'walljump',x:p.x+11,y:p.y+20});
       }
@@ -104,6 +105,7 @@ export class World {
     const spike=this.level.spikes.findIndex(s=>overlap(hit,{x:s.x+3,y:s.y+4,w:s.w-6,h:s.h-4}));if(spike>=0)this.kill('spike',{type:'spike',index:spike});
     for(let i=0;i<this.level.saws.length;i++){const s=this.level.saws[i],q=sawPosition(s,this.time);const dx=q.x-Math.max(hit.x,Math.min(q.x,hit.x+hit.w));const dy=q.y-Math.max(hit.y,Math.min(q.y,hit.y+hit.h));if(dx*dx+dy*dy<(s.r-3)**2)this.kill('saw',{type:'saw',index:i});}
     if(p.y>(this.level.height||540)+30)this.kill();
+    if(!this.dead)this.boss?.step(this);
     if(!this.dead&&!this.collected&&overlap(p,this.level.bandage)){this.collected=true;this.events.push({type:'collect',x:p.x+11,y:p.y});}
     if(!this.dead&&overlap(p,this.level.goal)){this.complete=true;this.recordAttempt(true);this.events.push({type:'complete'});}
     if(this.started&&!this.dead&&!this.complete&&this.frame++%this.recordEvery===0)this.recordFrame();

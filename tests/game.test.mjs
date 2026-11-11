@@ -7,6 +7,8 @@ import {playPlan,ROUTES,BANDAGE_ROUTES,BANDAGE_TIMING} from './solve.mjs';
 const rect=(x,y,w,h,kind='stone')=>({x,y,w,h,kind});
 const fixture=(changes={})=>({width:960,height:540,spawn:{x:40,y:474},solids:[rect(0,500,960,40)],spikes:[],saws:[],goal:rect(900,468,26,32),bandage:rect(700,400,20,14),...changes});
 const step=(w,n,input={})=>{for(let i=0;i<n;i++)w.step(input);};
+test('A fresh level advances its timer and hazards without any input',()=>{const w=new World(LEVELS[0]),before=sawPosition(w.level.saws[0],0);step(w,60);assert.ok(Math.abs(w.time-.5)<1e-9);assert.equal(w.sceneTime,w.time);assert.ok(Math.abs(sawPosition(w.level.saws[0],w.sceneTime).x-before.x)>20);assert.ok(w.frames.length>1);});
+test('A running ground jump has a flatter, longer arc',()=>{const w=new World(fixture({width:2000,goal:rect(1900,468,26,32),solids:[rect(0,500,2000,40)]}));step(w,15,{move:1,run:true});const x=w.player.x,y=w.player.y;w.step({move:1,run:true,jump:true});let top=w.player.y;while(!w.player.grounded){w.step({move:1,run:true,jump:true});top=Math.min(top,w.player.y);}assert.ok(y-top>160&&y-top<180);assert.ok(w.player.x-x>470);});
 for(let i=0;i<5;i++){
   for(const route of Object.keys(ROUTES[i]))test(`${LEVELS[i].name}: ${route} route finishes with live hazards and no deaths`,()=>{
     const result=playPlan(i,{route});assert.equal(result.world.deaths,0);assert.equal(result.success,true);assert.ok(result.world.time<LEVELS[i].par);
@@ -33,7 +35,7 @@ test('Every spawn is clear of solid geometry and hazards',()=>{
 });
 test('Held jumps retain height while a quick release makes a short hop',()=>{
   const height=n=>{const w=new World(fixture());w.step();let min=w.player.y;for(let i=0;i<150;i++){w.step({jump:i<n});min=Math.min(min,w.player.y);}return 474-min;};
-  assert.ok(height(80)>180&&height(80)<200);assert.ok(height(5)<65);assert.ok(height(80)-height(5)>110);
+  assert.ok(height(80)>160&&height(80)<180);assert.ok(height(5)<65);assert.ok(height(80)-height(5)>100);
 });
 test('Running remains faster than walking and collision stops the player',()=>{
   const a=new World(fixture()),b=new World(fixture());step(a,60,{move:1});step(b,60,{move:1,run:true});assert.ok(b.player.x>a.player.x+35);
@@ -54,18 +56,18 @@ test('Wall contact smoothly brakes a fast fall, even after movement is released'
 });
 test('Wall launch accepts direction-before-jump and preserves its outward speed',()=>{
   const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,10,{move:1});const x=w.player.x;step(w,5,{move:-1});assert.ok(w.player.x<x-3);
-  w.step({move:-1,jump:true});assert.ok(w.player.vy<-1050);assert.equal(w.player.vx,-560);
-  step(w,18,{move:-1,jump:true});assert.equal(w.player.vx,-560);assert.ok(w.player.x<x-80);
+  w.step({move:-1,jump:true});assert.ok(w.player.vy<-900);assert.equal(w.player.vx,-680);
+  step(w,18,{move:-1,jump:true});assert.equal(w.player.vx,-680);assert.ok(w.player.x<x-80);
 });
 test('Sprint launches travel faster; holding toward the wall gives a tighter climb',()=>{
   const wall=()=>new World(fixture({height:1500,spawn:{x:118,y:500},solids:[rect(140,0,40,1450)]}));
   const launch=wall(),climb=wall();launch.step({move:-1,run:true,jump:true});climb.step({move:1,run:true,jump:true});
-  assert.equal(launch.player.vx,-690);assert.equal(climb.player.vx,-350);assert.equal(launch.player.vy,climb.player.vy);
+  assert.equal(launch.player.vx,-830);assert.equal(climb.player.vx,-380);assert.equal(launch.player.vy,climb.player.vy);
   step(climb,30,{move:1,jump:true});assert.equal(climb.player.wall,1);climb.step({move:1});climb.step({move:1,jump:true});assert.ok(climb.player.vy<-850);
 });
-test('Sprint reaches full speed within a tenth of a second and brakes promptly',()=>{
-  const w=new World(fixture());w.step();step(w,12,{move:1,run:true});assert.equal(w.player.vx,560);
-  const x=w.player.x;step(w,15);assert.equal(w.player.vx,0);assert.ok(w.player.x-x<35);
+test('Sprint reaches full speed within 110 milliseconds and brakes promptly',()=>{
+  const w=new World(fixture());w.step();step(w,13,{move:1,run:true});assert.equal(w.player.vx,650);
+  const x=w.player.x;step(w,20);assert.equal(w.player.vx,0);assert.ok(w.player.x-x<52);
 });
 test('Pendulum and orbital saws follow repeatable paths and their blades are lethal',()=>{
   for(const s of LEVELS[3].saws){
@@ -75,7 +77,7 @@ test('Pendulum and orbital saws follow repeatable paths and their blades are let
   }
 });
 test('Brief wall grace still works after actually separating from the wall',()=>{
-  const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,5,{move:1});step(w,10,{move:-1});assert.ok(w.player.x<118);w.step({move:-1,jump:true});assert.ok(w.player.vy<-1050);
+  const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,5,{move:1});step(w,10,{move:-1});assert.ok(w.player.x<118);w.step({move:-1,jump:true});assert.ok(w.player.vy<-900);
 });
 test('Death lingers visibly, fades to black, and resets under black',()=>{
   const w=new World(fixture());step(w,20,{move:1});w.kill();const at={...w.player};const time=w.time;
@@ -95,7 +97,7 @@ test('Hazards and crumbling geometry keep advancing while the player is dead',()
  const w=new World(fixture({solids:[rect(0,500,960,24,'crumble')],saws:[{x:750,y:350,r:20,axis:'x',range:100,phase:0,period:3}]}));step(w,30,{move:1});const before=sawPosition(w.level.saws[0],w.sceneTime),timer=w.time;w.kill();step(w,60);const after=sawPosition(w.level.saws[0],w.sceneTime);assert.ok(Math.abs(before.x-after.x)>15);assert.equal(w.time,timer);assert.equal(w.platforms[0].gone,true);
 });
 test('A tapped wall launch keeps its powerful rise and has no detachment delay',()=>{
- const w=new World(fixture({height:1500,spawn:{x:118,y:700},solids:[rect(140,0,40,1450)]}));w.step({move:1,jump:true});w.step({move:1,jump:false});assert.ok(w.player.vy<-1000);step(w,25,{move:1});assert.ok(w.player.y<520);while(!w.player.wall)w.step({move:1});const x=w.player.x;w.step({move:-1});assert.ok(w.player.x<x);assert.equal(w.player.sliding,false);
+ const w=new World(fixture({height:1500,spawn:{x:118,y:700},solids:[rect(140,0,40,1450)]}));w.step({move:1,jump:true});w.step({move:1,jump:false});assert.ok(w.player.vy<-900);step(w,25,{move:1});assert.ok(w.player.y<550);while(!w.player.wall)w.step({move:1});const x=w.player.x;w.step({move:-1});assert.ok(w.player.x<x);assert.equal(w.player.sliding,false);
 });
 test('Crumbling floors disappear, then a retry restores them',()=>{
   const w=new World(fixture({solids:[rect(0,500,960,24,'crumble')]}));step(w,90);assert.equal(w.platforms[0].gone,true);w.restart();while(w.dead)w.step();assert.equal(w.platforms[0].gone,false);

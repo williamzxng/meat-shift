@@ -1,6 +1,11 @@
 import { PHYSICS } from './engine.js';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function viewportFor(width,height){const scale=Math.min(height/860,width/1000);return {scale,width:width/scale,height:height/scale};}
+export function endingCamera(start,goal,pixelWidth,pixelHeight,elapsed){
+ const t=clamp(elapsed/1.35,0,1),ease=t*t*t*(t*(t*6-15)+10),scale=start.scale*Math.exp(Math.log(1.72)*ease);
+ const width=pixelWidth/scale,height=pixelHeight/scale,cx=start.x+start.width/2,cy=start.y+start.height/2;
+ return {scale,width,height,x:cx+(goal.x-45-cx)*ease-width/2,y:cy+(goal.y-55-cy)*ease-height/2};
+}
 export class Camera{
   constructor(){this.x=0;this.y=0;this.width=960;this.height=640;this.lead=0;}
   resize(width,height){this.width=width;this.height=height;}

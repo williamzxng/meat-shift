@@ -4,7 +4,8 @@ import {World,DT} from '../dist/engine.js';
 import {Session,OUTRO_DURATION} from '../dist/session.js';
 import {sampleFrames,compactAttempts,replayInfo} from '../dist/replay.js';
 import {gradeFor,readProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY} from '../dist/progress.js';
-import {viewportFor} from '../dist/camera.js';
+import {viewportFor,endingCamera} from '../dist/camera.js';
+import {ATTACK,attackPose} from '../dist/boss.js';
 import {endingPose} from '../dist/actors.js';
 import {BloodLayer} from '../dist/blood.js';
 import {LEVELS} from '../dist/levels.js';
@@ -23,19 +24,37 @@ test('Unlocks require every preceding clear, including all five courses before t
 });
 test('The five-panel opening reveals automatically and accepts rapid advances',()=>{
  const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,110);assert.equal(s.panels,2);
- s.advanceComic();s.advanceComic();s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');s.advanceComic();assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'map');
+ s.advanceComic();tick(s,16);s.advanceComic();tick(s,16);s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');tick(s,16);s.advanceComic();tick(s,75);assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'map');
 });
 test('A successful course saves its grade before the close-up, then replay skips to the map',()=>{
  const s=new Session([flat,{...flat,id:'two'}],null);s.start(0);tick(s,30);finish(s);assert.ok(s.progress.levels[0].best>0);assert.equal(s.result.time,s.world.time);assert.equal(canEnterLevel(s.progress,1),true);s.beginReplay();s.finishReplay();assert.equal(s.mode,'map');s.finishReplay();assert.equal(s.mode,'map');
 });
 test('Timer uses unbroken seconds and two decimal places',()=>{assert.deepEqual([0,6.54,61.23,600.5].map(timerText),['0.00','6.54','61.23','600.50']);});
+test('Screen transitions switch under black and reject repeated skip presses',()=>{
+ const s=new Session([flat],null);s.start(0);tick(s,25);finish(s);s.beginReplay();assert.equal(s.skip(),false);tick(s,65);assert.equal(s.skip(),true);const t=s.transition;assert.equal(s.skip(),false);assert.equal(s.transition,t);tick(s,20);assert.equal(s.mode,'replay');assert.ok(s.fade>.6);tick(s,11);assert.equal(s.mode,'map');assert.equal(s.fade,1);tick(s,38);assert.equal(s.transition,null);assert.equal(s.ready,false);tick(s,80);assert.equal(s.ready,true);
+});
+test('Replays use real time even for long attempts, and can be skipped after a brief guard',()=>{
+ assert.equal(replayInfo([{duration:120}]).speed,1);const s=new Session([flat],null);s.world.attempts=[{duration:120,frames:[],success:true}];s.beginReplay();tick(s,120);assert.ok(Math.abs(s.replayTime-1)<1e-9);assert.equal(s.skip(),true);tick(s,70);assert.equal(s.mode,'map');
+});
+test('Ending camera begins at the current view and smoothly settles without overshoot',()=>{
+ const start={x:800,y:400,width:1500,height:860,scale:.8},goal={x:1740,y:668},a=endingCamera(start,goal,1200,688,0);assert.equal(a.x,start.x);assert.equal(a.y,start.y);assert.equal(a.scale,start.scale);
+ let last=a.scale;for(let i=1;i<=180;i++){const q=endingCamera(start,goal,1200,688,i/120);assert.ok(q.scale>=last&&q.scale<=start.scale*1.720001);assert.ok(q.scale-last<.012);last=q.scale;}const end=endingCamera(start,goal,1200,688,1.35);assert.deepEqual(end,endingCamera(start,goal,1200,688,2));assert.ok(Math.abs(end.x+end.width/2-(goal.x-45))<1e-8);
+});
+test('Warden attacks warn before throwing, lock their target, and kill only when active',()=>{
+ const w=new World({...flat,boss:true});w.opponent={x:600,y:350};while(w.time<ATTACK.first)w.step();assert.equal(w.boss.history.length,1);assert.equal(w.dead,0);const a={...w.boss.history[0]};assert.equal(attackPose(a,w.time).phase,'warning');
+ for(let i=0;i<30;i++)w.step({move:1});assert.equal(w.boss.history[0].tx,a.tx);assert.equal(w.boss.history[0].ty,a.ty);assert.equal(w.dead,0);
+ const idle=new World({...flat,boss:true});idle.opponent={x:600,y:350};for(let i=0;i<600&&!idle.dead;i++)idle.step();assert.equal(idle.deathReason,'bomb');assert.ok(idle.time>=ATTACK.first+ATTACK.warning);assert.equal(idle.attempts[0].attacks.length,1);while(idle.dead)idle.step();assert.equal(idle.boss.history.length,0);
+});
+test('Boss warnings, projectiles, and their clocks pause with the game',()=>{
+ const s=campaign();s.start(5);tick(s,361);while(!s.world.boss.history.length)s.tick({},DT);const attack={...s.world.boss.history[0]},time=s.world.time;s.pause();tick(s,200);assert.equal(s.world.time,time);assert.deepEqual(s.world.boss.history[0],attack);s.resume();tick(s,30);assert.ok(s.world.time>time);
+});
 function finish(s){let limit=1000;while(s.mode==='playing'&&limit-->0)s.tick({move:1,run:true},DT);assert.equal(s.mode,'outro');}
 test('All failed attempts plus the winning run survive retries and feed the replay',()=>{
   const s=new Session([flat],null);s.start(0);tick(s,35);tick(s,20,{move:1});s.retry();s.retry();tick(s,180);tick(s,35,{move:1});s.retry();tick(s,180);finish(s);
   assert.equal(s.world.attempts.length,3);assert.deepEqual(s.world.attempts.map(a=>a.success),[false,false,true]);
   for(const a of s.world.attempts){assert.equal(a.frames[0].x,40);assert.equal(a.frames[0].t,0);assert.equal(a.frames.at(-1).t,a.duration);}
   const time=s.world.time;tick(s,Math.floor((OUTRO_DURATION-.05)/DT));assert.equal(s.mode,'outro');assert.equal(s.world.time,time);
-  tick(s,10);assert.equal(s.mode,'replay');assert.equal(s.replay.count,3);s.pause();const at=s.replayTime;tick(s,60);assert.equal(s.replayTime,at);s.resume();
+  tick(s,75);assert.equal(s.mode,'replay');assert.equal(s.replay.count,3);s.pause();const at=s.replayTime;tick(s,60);assert.equal(s.replayTime,at);s.resume();
   tick(s,600);assert.equal(s.mode,'map');assert.equal(s.world.time,time);
 });
 test('Pause freezes play, countdown, and the rescue sequence',()=>{
@@ -43,22 +62,22 @@ test('Pause freezes play, countdown, and the rescue sequence',()=>{
   const race=campaign();race.start(5);tick(race,120);race.pause();tick(race,500);assert.ok(race.clock<1.01);race.resume();tick(race,241);assert.equal(race.mode,'playing');assert.ok(race.world.time<.02);
 });
 test('The rival is a reproducible legal run, and a normal player route beats it',()=>{
-  const rival=playPlan(5,RIVAL_PLAN),player=playPlan(5);assert.equal(rival.success,true);assert.equal(rival.world.deaths,0);assert.equal(player.success,true);assert.ok(player.world.time<RIVAL.duration);
+  const rival=playPlan(5,RIVAL_PLAN),player=playPlan(5,{rival:RIVAL});assert.equal(rival.success,true);assert.equal(rival.world.deaths,0);assert.equal(player.success,true);assert.ok(player.world.time<RIVAL.duration);assert.ok(player.world.boss.history.length>=5);
   assert.ok(Math.abs(RIVAL.frames[0].x-LEVELS[5].spawn.x)>30);
   assert.ok(Math.abs(rival.world.time-RIVAL.duration)<DT);assert.equal(rival.world.frames.length,RIVAL.frames.length);
   for(let i=0;i<RIVAL.frames.length;i++){assert.ok(Math.abs(RIVAL.frames[i].x-rival.world.frames[i].x)<.001);assert.ok(Math.abs(RIVAL.frames[i].y-rival.world.frames[i].y)<.001);}
 });
 test('The boss bandage can be carried home before the rival arrives',()=>{
-  const run=playPlan(5,{waypoints:BANDAGE_ROUTES[5],wait:BANDAGE_TIMING[5]});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
+  const run=playPlan(5,{rival:RIVAL,waypoints:BANDAGE_ROUTES[5],wait:BANDAGE_TIMING[5]});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
 });
 test('Race loss records a failed attempt and restarts both racers with a countdown',()=>{
-  const s=campaign();s.start(5);tick(s,361);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
+  const s=campaign();s.rival={...RIVAL,duration:1};s.start(5);tick(s,361);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
   tick(s,150);assert.equal(s.mode,'countdown');assert.equal(s.world.time,0);assert.equal(s.rivalPose().x,RIVAL.frames[0].x);assert.equal(s.world.deaths,1);
 });
 test('Winning the race freezes the clock and proceeds to rescue, replay, and victory',()=>{
   const s=campaign();s.start(5);tick(s,360);while(s.mode==='countdown')s.tick({},DT);
-  for(const input of playPlan(5).inputs)s.tick(input,DT);assert.equal(s.mode,'outro');assert.equal(s.world.complete,true);assert.equal(s.world.deaths,0);
-  tick(s,340);assert.equal(s.mode,'replay');s.finishReplay();assert.equal(s.mode,'ending');assert.equal(s.world.level.boss,true);
+  for(const input of playPlan(5,{rival:RIVAL}).inputs)s.tick(input,DT);assert.equal(s.mode,'outro');assert.equal(s.world.complete,true);assert.equal(s.world.deaths,0);assert.ok(s.world.boss.history.length>=5);
+  tick(s,410);assert.equal(s.mode,'replay');s.finishReplay();assert.equal(s.mode,'ending');assert.equal(s.world.level.boss,true);
 });
 test('Record compaction preserves every attempt and its exact ending',()=>{
   const attempts=Array.from({length:8},(_,i)=>({duration:10,success:i===7,frames:Array.from({length:301},(_,j)=>({t:j/30,x:j,y:i,face:1,stride:j}))}));
