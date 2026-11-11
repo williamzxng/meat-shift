@@ -36,7 +36,7 @@ export class BloodLayer{
     const spike=world.level.spikes.findIndex(r=>inside(p,r));
     if(spike>=0){const r=world.level.spikes[spike];this.add({type:'spike',index:spike},p.x-r.x,p.y-r.y,5,4);return true;}
     for(let j=0;j<world.level.saws.length;j++){
-      const s=world.level.saws[j],q=sawPosition(s,world.time);if(Math.hypot(p.x-q.x,p.y-q.y)<s.r){this.add({type:'saw',index:j},(p.x-q.x)*.65,(p.y-q.y)*.65,6,4);return true;}
+      const s=world.level.saws[j],q=sawPosition(s,world.sceneTime);if(Math.hypot(p.x-q.x,p.y-q.y)<s.r){this.add({type:'saw',index:j},(p.x-q.x)*.65,(p.y-q.y)*.65,6,4);return true;}
     }
     return false;
   }

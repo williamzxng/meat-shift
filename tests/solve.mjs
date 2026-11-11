@@ -11,17 +11,20 @@ export const ROUTES=[
   {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),11],shortcut:[2,8,12,at(7,.04),11]},
   {race:[1,at(2,.14),3,11,5,6,at(7,.18),8,9]}
 ];
-export const TIMING=[{}, {lower:48}, {left:18}, {}, {shortcut:24},{race:138}];
-export const RIVAL_PLAN={waypoints:[10,1,at(2,.14),3,4,5,6,at(7,.18),13,8,9],spawn:{x:195,y:1224},runAt:160,rest:18,wait:0};
+export const TIMING=[{}, {lower:36}, {left:42}, {upper:141,lower:240}, {outer:6,shortcut:105},{race:0}];
+export const BANDAGE_TIMING=[0,0,42,132,60,0];
+export const RIVAL_PLAN={waypoints:[10,1,at(2,.14),3,4,5,6,at(7,.18),13,8,9],spawn:{x:195,y:1624},runAt:85,rest:0,wait:0};
 export const BANDAGE_ROUTES=[
  [2,4,{x:526,y:244,collect:true},at(5,.12),6,7],
  [1,2,3,at(5,.96),{x:1000,y:262,collect:true},11,6,7],
  [{x:478,y:1740,walk:true},at(3,.05),6,{x:300,y:960,collect:true},2,4,5,7],
  [2,at(4,.15),at(5,.1),{x:1140,y:215,collect:true},13,at(6,.8),7],
  [2,8,{x:490,y:552,collect:true},at(7,.04),11],
- [1,at(2,.14),3,11,5,6,{x:1740,y:222,collect:true},at(7,.18),8,9]
+ [1,at(2,.14),3,11,5,6,{x:1740,y:250,collect:true},at(7,.18),8,9]
 ];
 export function playPlan(i,plan={}){
+ if(i===2&&plan.waypoints===BANDAGE_ROUTES[2])plan={runAt:160,...plan};
+ else if(i===2&&plan.route==='left')plan={runAt:250,takeoff:200,...plan};
  const w=new World(plan.spawn?{...LEVELS[i],spawn:plan.spawn}:LEVELS[i]);let ticks=0,stage=0,lastJump=-100,stageJumped=false,restUntil=0;const inputs=[],landings=[];let wallJumps=0;
  const name=plan.route||Object.keys(ROUTES[i])[0],route=plan.waypoints||ROUTES[i][name],wait=plan.wait??TIMING[i][name]??0;
  while(!w.dead&&!w.complete&&ticks<7200){

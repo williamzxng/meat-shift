@@ -3,28 +3,44 @@ import assert from 'node:assert/strict';
 import {World,DT} from '../dist/engine.js';
 import {Session,OUTRO_DURATION} from '../dist/session.js';
 import {sampleFrames,compactAttempts,replayInfo} from '../dist/replay.js';
-import {gradeFor,readProgress,recordClear} from '../dist/progress.js';
+import {gradeFor,readProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY} from '../dist/progress.js';
 import {viewportFor} from '../dist/camera.js';
 import {endingPose} from '../dist/actors.js';
 import {BloodLayer} from '../dist/blood.js';
 import {LEVELS} from '../dist/levels.js';
 import {RIVAL} from '../dist/rival.js';
-import {playPlan,RIVAL_PLAN,BANDAGE_ROUTES} from './solve.mjs';
+import {playPlan,RIVAL_PLAN,BANDAGE_ROUTES,BANDAGE_TIMING} from './solve.mjs';
+const campaign=()=>{const save=readProgress({getItem:()=>null},LEVELS);save.levels.slice(0,5).forEach(r=>r.best=10);return new Session(LEVELS,RIVAL,save);};
 const r=(x,y,w,h)=>({x,y,w,h});
 const flat={id:'test',name:'Test',width:960,height:600,par:2,spawn:{x:40,y:474},solids:[r(0,500,960,100)],saws:[],spikes:[],goal:r(500,468,26,32),bandage:r(300,474,20,14)};
 const tick=(s,n,input={})=>{for(let i=0;i<n;i++)s.tick(input,DT);};
+test('Unlocks require every preceding clear, including all five courses before the boss',()=>{
+ const progress=readProgress({getItem:()=>null},LEVELS),s=new Session(LEVELS,RIVAL,progress);
+ assert.equal(canEnterLevel(progress,0),true);assert.equal(s.start(5),false);assert.equal(s.start(-1),false);assert.equal(s.start(6),false);
+ for(let i=0;i<5;i++){assert.equal(s.start(i),true);assert.equal(s.start(i+1),false);recordClear(progress,i,{level:LEVELS[i],time:10,collected:false,deaths:0});assert.equal(nextLevel(progress),i+1);assert.equal(canEnterLevel(progress,i+1),true);}
+ assert.equal(s.start(5),true);progress.levels[2].best=null;assert.equal(s.start(5),false);assert.equal(s.start(3),false);
+ const restored=readProgress({getItem:k=>k===SAVE_KEY?JSON.stringify(progress):null},LEVELS);assert.equal(canEnterLevel(restored,5),false);assert.equal(nextLevel(restored),2);
+});
+test('The five-panel opening reveals automatically and accepts rapid advances',()=>{
+ const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,110);assert.equal(s.panels,2);
+ s.advanceComic();s.advanceComic();s.advanceComic();assert.equal(s.panels,5);assert.equal(s.mode,'comic');s.advanceComic();assert.equal(s.mode,'map');assert.equal(s.progress.introSeen,true);s.mode='menu';s.play();assert.equal(s.mode,'map');
+});
+test('A successful course saves its grade before the close-up, then replay skips to the map',()=>{
+ const s=new Session([flat,{...flat,id:'two'}],null);s.start(0);tick(s,30);finish(s);assert.ok(s.progress.levels[0].best>0);assert.equal(s.result.time,s.world.time);assert.equal(canEnterLevel(s.progress,1),true);s.beginReplay();s.finishReplay();assert.equal(s.mode,'map');s.finishReplay();assert.equal(s.mode,'map');
+});
+test('Timer uses unbroken seconds and two decimal places',()=>{assert.deepEqual([0,6.54,61.23,600.5].map(timerText),['0.00','6.54','61.23','600.50']);});
 function finish(s){let limit=1000;while(s.mode==='playing'&&limit-->0)s.tick({move:1,run:true},DT);assert.equal(s.mode,'outro');}
 test('All failed attempts plus the winning run survive retries and feed the replay',()=>{
   const s=new Session([flat],null);s.start(0);tick(s,35);tick(s,20,{move:1});s.retry();s.retry();tick(s,180);tick(s,35,{move:1});s.retry();tick(s,180);finish(s);
   assert.equal(s.world.attempts.length,3);assert.deepEqual(s.world.attempts.map(a=>a.success),[false,false,true]);
   for(const a of s.world.attempts){assert.equal(a.frames[0].x,40);assert.equal(a.frames[0].t,0);assert.equal(a.frames.at(-1).t,a.duration);}
   const time=s.world.time;tick(s,Math.floor((OUTRO_DURATION-.05)/DT));assert.equal(s.mode,'outro');assert.equal(s.world.time,time);
-  tick(s,10);assert.equal(s.mode,'replay');assert.equal(s.replay.count,3);s.replayPaused=true;const at=s.replayTime;tick(s,60);assert.equal(s.replayTime,at);s.replayPaused=false;
-  tick(s,600);assert.equal(s.mode,'results');assert.equal(s.world.time,time);
+  tick(s,10);assert.equal(s.mode,'replay');assert.equal(s.replay.count,3);s.pause();const at=s.replayTime;tick(s,60);assert.equal(s.replayTime,at);s.resume();
+  tick(s,600);assert.equal(s.mode,'map');assert.equal(s.world.time,time);
 });
 test('Pause freezes play, countdown, and the rescue sequence',()=>{
   const s=new Session([flat],null);s.start(0);tick(s,40,{move:1});s.pause();const at={x:s.world.player.x,time:s.world.time};tick(s,120,{move:1});assert.equal(s.world.player.x,at.x);assert.equal(s.world.time,at.time);s.resume();finish(s);s.pause();tick(s,300);assert.equal(s.clock,0);s.resume();tick(s,30);assert.ok(s.clock>.2);
-  const race=new Session(LEVELS,RIVAL);race.start(5);tick(race,120);race.pause();tick(race,500);assert.ok(race.clock<1.01);race.resume();tick(race,241);assert.equal(race.mode,'playing');assert.ok(race.world.time<.02);
+  const race=campaign();race.start(5);tick(race,120);race.pause();tick(race,500);assert.ok(race.clock<1.01);race.resume();tick(race,241);assert.equal(race.mode,'playing');assert.ok(race.world.time<.02);
 });
 test('The rival is a reproducible legal run, and a normal player route beats it',()=>{
   const rival=playPlan(5,RIVAL_PLAN),player=playPlan(5);assert.equal(rival.success,true);assert.equal(rival.world.deaths,0);assert.equal(player.success,true);assert.ok(player.world.time<RIVAL.duration);
@@ -33,16 +49,16 @@ test('The rival is a reproducible legal run, and a normal player route beats it'
   for(let i=0;i<RIVAL.frames.length;i++){assert.ok(Math.abs(RIVAL.frames[i].x-rival.world.frames[i].x)<.001);assert.ok(Math.abs(RIVAL.frames[i].y-rival.world.frames[i].y)<.001);}
 });
 test('The boss bandage can be carried home before the rival arrives',()=>{
-  const run=playPlan(5,{waypoints:BANDAGE_ROUTES[5],wait:3});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
+  const run=playPlan(5,{waypoints:BANDAGE_ROUTES[5],wait:BANDAGE_TIMING[5]});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
 });
 test('Race loss records a failed attempt and restarts both racers with a countdown',()=>{
-  const s=new Session(LEVELS,RIVAL);s.start(5);tick(s,361);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
+  const s=campaign();s.start(5);tick(s,361);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
   tick(s,150);assert.equal(s.mode,'countdown');assert.equal(s.world.time,0);assert.equal(s.rivalPose().x,RIVAL.frames[0].x);assert.equal(s.world.deaths,1);
 });
 test('Winning the race freezes the clock and proceeds to rescue, replay, and victory',()=>{
-  const s=new Session(LEVELS,RIVAL);s.start(5);tick(s,360);while(s.mode==='countdown')s.tick({},DT);
+  const s=campaign();s.start(5);tick(s,360);while(s.mode==='countdown')s.tick({},DT);
   for(const input of playPlan(5).inputs)s.tick(input,DT);assert.equal(s.mode,'outro');assert.equal(s.world.complete,true);assert.equal(s.world.deaths,0);
-  tick(s,340);assert.equal(s.mode,'replay');s.showResults();assert.equal(s.mode,'results');assert.equal(s.world.level.boss,true);
+  tick(s,340);assert.equal(s.mode,'replay');s.finishReplay();assert.equal(s.mode,'ending');assert.equal(s.world.level.boss,true);
 });
 test('Record compaction preserves every attempt and its exact ending',()=>{
   const attempts=Array.from({length:8},(_,i)=>({duration:10,success:i===7,frames:Array.from({length:301},(_,j)=>({t:j/30,x:j,y:i,face:1,stride:j}))}));
@@ -53,7 +69,7 @@ test('Record compaction preserves every attempt and its exact ending',()=>{
 test('Time grades, migrated records, and personal bests use all six levels',()=>{
   assert.deepEqual([10,13,17,23,24].map(t=>gradeFor(t,10)),['A+','A','B','C','D']);
   const old={levels:[{best:7,bandage:true,deaths:3}],sound:false,ghost:true,currentLevel:4};const store={getItem:key=>key==='meat-shift-v3'?JSON.stringify(old):null};const save=readProgress(store,LEVELS);
-  assert.equal(save.levels.length,6);assert.equal(save.levels[0].best,7);assert.equal(save.levels[5].best,null);assert.equal(save.sound,false);assert.equal(save.currentLevel,4);
+  assert.equal(save.levels.length,6);assert.equal(save.levels[0].best,7);assert.equal(save.levels[5].best,null);assert.equal(save.sound,false);assert.equal(save.currentLevel,1);
   const w={level:LEVELS[0],time:8,deaths:4,collected:false};assert.equal(recordClear(save,0,w).newBest,false);assert.equal(save.levels[0].best,7);assert.equal(save.levels[0].bandage,true);w.time=6;assert.equal(recordClear(save,0,w).newBest,true);
 });
 test('Movement marks attach to floors and walls and remain after the world resets',()=>{

@@ -17,5 +17,5 @@ export function compactAttempts(attempts,budget=180000){
 }
 export function replayInfo(attempts){
   const duration=Math.max(.1,...attempts.map(a=>a.duration));
-  return {duration,speed:Math.max(1,duration/14),count:attempts.length};
+  return {duration,speed:Math.max(1,duration/7),count:attempts.length};
 }

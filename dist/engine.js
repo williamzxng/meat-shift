@@ -3,9 +3,9 @@ export const DT = 1 / 120;
 export const PHYSICS = Object.freeze({
   walk:380, run:560, accel:6800, airAccel:4600, friction:4800, airFriction:160,
   gravity:2000, fallGravity:2800, jump:875, jumpCut:320,
-  wallJump:920, wallKick:475, wallKickRun:580, wallKickClimb:270, wallLock:.055, wallGrace:.14, wallDetach:.075,
-  wallSlide:100, wallSlideStart:48, wallBrake:6800, maxFall:1100,
-  coyote:.10, buffer:.12, respawn:1.20, reveal:.24, crumble:.72
+  wallJump:1100, wallKick:560, wallKickRun:690, wallKickClimb:350, wallLock:.035, wallGrace:.12, wallDetach:0,
+  wallSlide:220, wallSlideStart:180, wallBrake:5000, maxFall:1100,
+  coyote:.10, buffer:.12, respawn:.90, reveal:.18, crumble:.72
 });
 const approach=(v,t,a)=>v<t?Math.min(t,v+a):Math.max(t,v-a);
 export const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -20,7 +20,7 @@ export class World {
   reset(reveal=0){
     this.player={...this.level.spawn,w:22,h:26,vx:0,vy:0,grounded:false,wall:0,face:this.level.direction||1,lock:0,launch:0,sliding:false,stride:0};
     this.platforms=this.level.solids.map(r=>({...r,crack:0,gone:false}));
-    this.time=0;this.started=false;this.dead=0;this.reveal=reveal;this.complete=false;this.collected=false;
+    this.time=0;this.sceneTime=0;this.started=false;this.dead=0;this.quickDeath=false;this.reveal=reveal;this.complete=false;this.collected=false;
     this.coyote=0;this.buffer=0;this.prevJump=false;this.wallGrace=0;this.lastWall=0;this.wallTime=0;this.detachTime=0;
     this.frames=[];this.frame=0;this.recordEvery=4;this.recordFrame();this.events.push({type:'spawn'});
   }
@@ -37,7 +37,9 @@ export class World {
     if(this.dead||this.complete||this.reveal)return;
     this.dead=PHYSICS.respawn;this.deaths++;this.deathReason=reason;this.recordAttempt(false,reason);this.events.push({type:'death',reason,surface,x:this.player.x+11,y:this.player.y+13});
   }
-  restart(){if(this.complete){this.reset(PHYSICS.reveal);return;}this.kill('retry');}
+  requestRespawn(){if(this.dead>0&&!this.quickDeath){this.quickAlpha=Math.max(0,Math.min(1,(PHYSICS.respawn-this.dead-.44)/.18));this.quickDeath=true;this.dead=Math.min(this.dead,.22);this.quickDuration=this.dead;}}
+  restart(){if(this.complete){this.reset(PHYSICS.reveal);return;}if(this.dead)this.requestRespawn();else this.kill('retry');}
+  advanceScene(dt,runClock=true){if(runClock)this.sceneTime+=dt;for(const r of this.platforms)if(r.crack&&!r.gone){r.crack-=dt;if(r.crack<=0){r.crack=0;r.gone=true;this.events.push({type:'crumble',x:r.x+r.w/2,y:r.y});}}}
   wallContact(contacts){
     const p=this.player;
     for(const r of contacts)if(p.y+p.h>r.y+2&&p.y<r.y+r.h-2){
@@ -48,14 +50,14 @@ export class World {
   }
   step(input={},dt=DT){
     if(this.complete)return;
-    if(this.dead>0){this.dead-=dt;if(this.dead<=0){this.reset(PHYSICS.reveal);this.prevJump=!!input.jump;}return;}
+    if(this.dead>0){if(input.jump&&!this.prevJump)this.requestRespawn();this.prevJump=!!input.jump;this.advanceScene(dt);this.dead-=dt;if(this.dead<=0){this.reset(PHYSICS.reveal);this.prevJump=!!input.jump;}return;}
     if(this.reveal>0){this.reveal=Math.max(0,this.reveal-dt);this.prevJump=!!input.jump;return;}
     const p=this.player,F=PHYSICS,move=Math.max(-1,Math.min(1,input.move||0));
     if(move||input.jump)this.started=true;
-    if(this.started)this.time+=dt;
+    if(this.started)this.time+=dt;this.advanceScene(dt,this.started);
     this.buffer=input.jump&&!this.prevJump?F.buffer:Math.max(0,this.buffer-dt);
     this.coyote=p.grounded?F.coyote:Math.max(0,this.coyote-dt);
-    if(!input.jump&&this.prevJump&&p.vy < -F.jumpCut)p.vy=-F.jumpCut;
+    if(!input.jump&&this.prevJump&&p.vy < -F.jumpCut&&p.launch<=0)p.vy=-F.jumpCut;
     this.prevJump=!!input.jump;p.lock=Math.max(0,p.lock-dt);p.launch=Math.max(0,p.launch-dt);
     const contacts=this.platforms.filter(r=>!r.gone);
     let wall=this.wallContact(contacts);
@@ -72,10 +74,9 @@ export class World {
         this.events.push({type:'walljump',x:p.x+11,y:p.y+20});
       }
     }
-    const holdingWall=wall&&!p.grounded&&this.detachTime<F.wallDetach;
+    const holdingWall=wall&&!p.grounded&&move!==-wall;
     if(!p.lock){
-      if(holdingWall&&move===-wall)p.vx=0;
-      else if(move){
+      if(move){
         let speed=input.run?F.run:F.walk;
         if(!p.grounded&&p.launch&&Math.sign(p.vx)===move)speed=Math.max(speed,Math.abs(p.vx));
         p.vx=approach(p.vx,move*speed,(p.grounded?F.accel:F.airAccel)*dt);p.face=move;
@@ -99,7 +100,6 @@ export class World {
     p.wall=this.wallContact(contacts);
     if(p.grounded)p.stride+=Math.abs(p.x-previousX);
     if(p.grounded&&!oldGround)this.events.push({type:'land',x:p.x+11,y:p.y+26,impact});
-    for(const r of this.platforms)if(r.crack&&!r.gone){r.crack-=dt;if(r.crack<=0){r.crack=0;r.gone=true;this.events.push({type:'crumble',x:r.x+r.w/2,y:r.y});}}
     const hit={x:p.x+3,y:p.y+3,w:p.w-6,h:p.h-4};
     const spike=this.level.spikes.findIndex(s=>overlap(hit,{x:s.x+3,y:s.y+4,w:s.w-6,h:s.h-4}));if(spike>=0)this.kill('spike',{type:'spike',index:spike});
     for(let i=0;i<this.level.saws.length;i++){const s=this.level.saws[i],q=sawPosition(s,this.time);const dx=q.x-Math.max(hit.x,Math.min(q.x,hit.x+hit.w));const dy=q.y-Math.max(hit.y,Math.min(q.y,hit.y+hit.h));if(dx*dx+dy*dy<(s.r-3)**2)this.kill('saw',{type:'saw',index:i});}
