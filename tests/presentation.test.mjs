@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {World,DT} from '../dist/engine.js';
+import {Session,OUTRO_DURATION} from '../dist/session.js';
+import {sampleFrames,compactAttempts,replayInfo} from '../dist/replay.js';
+import {gradeFor,readProgress,recordClear} from '../dist/progress.js';
+import {viewportFor} from '../dist/camera.js';
+import {endingPose} from '../dist/actors.js';
+import {BloodLayer} from '../dist/blood.js';
+import {LEVELS} from '../dist/levels.js';
+import {RIVAL} from '../dist/rival.js';
+import {playPlan,RIVAL_PLAN,BANDAGE_ROUTES} from './solve.mjs';
+const r=(x,y,w,h)=>({x,y,w,h});
+const flat={id:'test',name:'Test',width:960,height:600,par:2,spawn:{x:40,y:474},solids:[r(0,500,960,100)],saws:[],spikes:[],goal:r(500,468,26,32),bandage:r(300,474,20,14)};
+const tick=(s,n,input={})=>{for(let i=0;i<n;i++)s.tick(input,DT);};
+function finish(s){let limit=1000;while(s.mode==='playing'&&limit-->0)s.tick({move:1,run:true},DT);assert.equal(s.mode,'outro');}
+test('All failed attempts plus the winning run survive retries and feed the replay',()=>{
+  const s=new Session([flat],null);s.start(0);tick(s,35);tick(s,20,{move:1});s.retry();s.retry();tick(s,180);tick(s,35,{move:1});s.retry();tick(s,180);finish(s);
+  assert.equal(s.world.attempts.length,3);assert.deepEqual(s.world.attempts.map(a=>a.success),[false,false,true]);
+  for(const a of s.world.attempts){assert.equal(a.frames[0].x,40);assert.equal(a.frames[0].t,0);assert.equal(a.frames.at(-1).t,a.duration);}
+  const time=s.world.time;tick(s,Math.floor((OUTRO_DURATION-.05)/DT));assert.equal(s.mode,'outro');assert.equal(s.world.time,time);
+  tick(s,10);assert.equal(s.mode,'replay');assert.equal(s.replay.count,3);s.replayPaused=true;const at=s.replayTime;tick(s,60);assert.equal(s.replayTime,at);s.replayPaused=false;
+  tick(s,600);assert.equal(s.mode,'results');assert.equal(s.world.time,time);
+});
+test('Pause freezes play, countdown, and the rescue sequence',()=>{
+  const s=new Session([flat],null);s.start(0);tick(s,40,{move:1});s.pause();const at={x:s.world.player.x,time:s.world.time};tick(s,120,{move:1});assert.equal(s.world.player.x,at.x);assert.equal(s.world.time,at.time);s.resume();finish(s);s.pause();tick(s,300);assert.equal(s.clock,0);s.resume();tick(s,30);assert.ok(s.clock>.2);
+  const race=new Session(LEVELS,RIVAL);race.start(5);tick(race,120);race.pause();tick(race,500);assert.ok(race.clock<1.01);race.resume();tick(race,241);assert.equal(race.mode,'playing');assert.ok(race.world.time<.02);
+});
+test('The rival is a reproducible legal run, and a normal player route beats it',()=>{
+  const rival=playPlan(5,RIVAL_PLAN),player=playPlan(5);assert.equal(rival.success,true);assert.equal(rival.world.deaths,0);assert.equal(player.success,true);assert.ok(player.world.time<RIVAL.duration);
+  assert.ok(Math.abs(RIVAL.frames[0].x-LEVELS[5].spawn.x)>30);
+  assert.ok(Math.abs(rival.world.time-RIVAL.duration)<DT);assert.equal(rival.world.frames.length,RIVAL.frames.length);
+  for(let i=0;i<RIVAL.frames.length;i++){assert.ok(Math.abs(RIVAL.frames[i].x-rival.world.frames[i].x)<.001);assert.ok(Math.abs(RIVAL.frames[i].y-rival.world.frames[i].y)<.001);}
+});
+test('The boss bandage can be carried home before the rival arrives',()=>{
+  const run=playPlan(5,{waypoints:BANDAGE_ROUTES[5],wait:3});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
+});
+test('Race loss records a failed attempt and restarts both racers with a countdown',()=>{
+  const s=new Session(LEVELS,RIVAL);s.start(5);tick(s,361);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
+  tick(s,150);assert.equal(s.mode,'countdown');assert.equal(s.world.time,0);assert.equal(s.rivalPose().x,RIVAL.frames[0].x);assert.equal(s.world.deaths,1);
+});
+test('Winning the race freezes the clock and proceeds to rescue, replay, and victory',()=>{
+  const s=new Session(LEVELS,RIVAL);s.start(5);tick(s,360);while(s.mode==='countdown')s.tick({},DT);
+  for(const input of playPlan(5).inputs)s.tick(input,DT);assert.equal(s.mode,'outro');assert.equal(s.world.complete,true);assert.equal(s.world.deaths,0);
+  tick(s,340);assert.equal(s.mode,'replay');s.showResults();assert.equal(s.mode,'results');assert.equal(s.world.level.boss,true);
+});
+test('Record compaction preserves every attempt and its exact ending',()=>{
+  const attempts=Array.from({length:8},(_,i)=>({duration:10,success:i===7,frames:Array.from({length:301},(_,j)=>({t:j/30,x:j,y:i,face:1,stride:j}))}));
+  compactAttempts(attempts,400);assert.equal(attempts.length,8);assert.ok(attempts.reduce((n,a)=>n+a.frames.length,0)<=400);
+  for(const a of attempts){assert.equal(a.frames[0].x,0);assert.equal(a.frames.at(-1).x,300);assert.equal(sampleFrames(a.frames,5).x,150);}
+  assert.equal(replayInfo(attempts).duration,10);
+});
+test('Time grades, migrated records, and personal bests use all six levels',()=>{
+  assert.deepEqual([10,13,17,23,24].map(t=>gradeFor(t,10)),['A+','A','B','C','D']);
+  const old={levels:[{best:7,bandage:true,deaths:3}],sound:false,ghost:true,currentLevel:4};const store={getItem:key=>key==='meat-shift-v3'?JSON.stringify(old):null};const save=readProgress(store,LEVELS);
+  assert.equal(save.levels.length,6);assert.equal(save.levels[0].best,7);assert.equal(save.levels[5].best,null);assert.equal(save.sound,false);assert.equal(save.currentLevel,4);
+  const w={level:LEVELS[0],time:8,deaths:4,collected:false};assert.equal(recordClear(save,0,w).newBest,false);assert.equal(save.levels[0].best,7);assert.equal(save.levels[0].bandage,true);w.time=6;assert.equal(recordClear(save,0,w).newBest,true);
+});
+test('Movement marks attach to floors and walls and remain after the world resets',()=>{
+  const w=new World({...flat,solids:[...flat.solids,r(160,300,30,200)]}),blood=new BloodLayer();w.step();for(let i=0;i<50;i++){w.step({move:1});blood.contact(w);}
+  assert.ok(blood.marks.some(m=>m.type==='solid'&&m.index===0));w.step({move:1,jump:true});for(let i=0;i<20;i++){w.step({move:1,jump:true});blood.contact(w);}assert.ok(blood.marks.some(m=>m.index===1));
+  const count=blood.marks.length;w.restart();while(w.dead)w.step();assert.equal(blood.marks.length,count);
+  const hazards=new World(LEVELS[0]);blood.splash(hazards,{type:'saw',index:0},0,0);blood.splash(hazards,{type:'spike',index:0},340,1140);assert.ok(blood.marks.some(m=>m.type==='saw'));assert.ok(blood.marks.some(m=>m.type==='spike'));
+});
+test('The wider camera shows a third more world while preserving the aspect ratio',()=>{
+  const v=viewportFor(1280,720);assert.ok(v.height/640>1.3);assert.ok(v.width>1500);assert.ok(Math.abs(v.width/v.height-1280/720)<1e-12);
+});
+test('The villain carries the friend away; the final race keeps her with the player',()=>{
+  const l=LEVELS[0],start=endingPose(l,0),lift=endingPose(l,1.4),end=endingPose(l,2.7);assert.equal(lift.beam,1);assert.ok(lift.friend.y<start.friend.y);assert.ok(end.friend.x>start.friend.x+200);assert.ok(end.friend.y<start.friend.y-200);
+  const final=endingPose(LEVELS[5],2.7);assert.equal(final.rescued,true);assert.ok(Math.abs(final.friend.x-LEVELS[5].goal.x)<50);
+});

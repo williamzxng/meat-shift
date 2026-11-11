@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 qa-*.png
 qa-*.jpg
+dist/qa-*.js
+dist/qa-*.html

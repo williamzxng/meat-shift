@@ -1,5 +1,6 @@
 import { PHYSICS } from './engine.js';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function viewportFor(width,height){const scale=Math.min(height/860,width/1000);return {scale,width:width/scale,height:height/scale};}
 export class Camera{
   constructor(){this.x=0;this.y=0;this.width=960;this.height=640;this.lead=0;}
   resize(width,height){this.width=width;this.height=height;}
@@ -13,6 +14,6 @@ export class Camera{
   }
 }
 export function blackout(world){
-  if(world.dead>0)return clamp((PHYSICS.respawn-world.dead-.075)/.095,0,1);
+  if(world.dead>0)return clamp((PHYSICS.respawn-world.dead-.65)/.28,0,1);
   return clamp(world.reveal/PHYSICS.reveal,0,1);
 }

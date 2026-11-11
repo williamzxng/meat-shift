@@ -8,18 +8,21 @@ export const ROUTES=[
   {upper:[1,2,3,at(5,.96),11,6,7],lower:[1,2,at(8,.94,{fall:true}),at(8,.74),at(8,.55,{hop:true}),at(8,.35),at(8,.1,{hop:true}),10,6,7]},
   {right:[{x:738,y:1740,walk:true},5,7],left:[{x:478,y:1740,walk:true},at(3,.05),2,4,5,7]},
   {upper:[2,at(4,.15),at(5,.1),13,at(6,.8),7],lower:[2,8,9,10,11,at(12,.2),7]},
-  {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),11],shortcut:[2,8,12,at(7,.04),11]}
+  {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),11],shortcut:[2,8,12,at(7,.04),11]},
+  {race:[1,at(2,.14),3,11,5,6,at(7,.18),8,9]}
 ];
-export const TIMING=[{}, {lower:48}, {left:18}, {}, {shortcut:24}];
+export const TIMING=[{}, {lower:48}, {left:18}, {}, {shortcut:24},{race:138}];
+export const RIVAL_PLAN={waypoints:[10,1,at(2,.14),3,4,5,6,at(7,.18),13,8,9],spawn:{x:195,y:1224},runAt:160,rest:18,wait:0};
 export const BANDAGE_ROUTES=[
  [2,4,{x:526,y:244,collect:true},at(5,.12),6,7],
  [1,2,3,at(5,.96),{x:1000,y:262,collect:true},11,6,7],
  [{x:478,y:1740,walk:true},at(3,.05),6,{x:300,y:960,collect:true},2,4,5,7],
  [2,at(4,.15),at(5,.1),{x:1140,y:215,collect:true},13,at(6,.8),7],
- [2,8,{x:490,y:552,collect:true},at(7,.04),11]
+ [2,8,{x:490,y:552,collect:true},at(7,.04),11],
+ [1,at(2,.14),3,11,5,6,{x:1740,y:222,collect:true},at(7,.18),8,9]
 ];
 export function playPlan(i,plan={}){
- const w=new World(LEVELS[i]);let ticks=0,stage=0,lastJump=-100,stageJumped=false;const inputs=[],landings=[];let wallJumps=0;
+ const w=new World(plan.spawn?{...LEVELS[i],spawn:plan.spawn}:LEVELS[i]);let ticks=0,stage=0,lastJump=-100,stageJumped=false,restUntil=0;const inputs=[],landings=[];let wallJumps=0;
  const name=plan.route||Object.keys(ROUTES[i])[0],route=plan.waypoints||ROUTES[i][name],wait=plan.wait??TIMING[i][name]??0;
  while(!w.dead&&!w.complete&&ticks<7200){
   const p=w.player;
@@ -28,10 +31,10 @@ export function playPlan(i,plan={}){
   let tx=r?r.x+r.w*(target.f??.5)-11:target?target.x:w.level.goal.x;
   const ty=r?r.y-p.h:target?.y??w.level.goal.y;
   const arrived=target?.collect?w.collected:r?p.grounded&&Math.abs(p.y+p.h-r.y)<1&&Math.abs(p.x-tx)<(target.tolerance??35):target&&p.y<=ty&&Math.abs(p.x-tx)<20;
-  if(arrived){landings.push({stage,platform:target.platform,x:p.x,y:p.y,time:w.time});stage++;stageJumped=false;target=route[stage];if(typeof target==='number')target=at(target);r=target?.platform!==undefined?w.platforms[target.platform]:null;tx=r?r.x+r.w*(target.f??.5)-11:target?target.x:w.level.goal.x;}
+  if(arrived){landings.push({stage,platform:target.platform,x:p.x,y:p.y,time:w.time});stage++;stageJumped=false;restUntil=ticks+(plan.rest||0);target=route[stage];if(typeof target==='number')target=at(target);r=target?.platform!==undefined?w.platforms[target.platform]:null;tx=r?r.x+r.w*(target.f??.5)-11:target?target.x:w.level.goal.x;}
   const dx=tx-p.x;
   let move=Math.abs(dx)<(plan.stop??8)?0:Math.sign(dx),run=Math.abs(dx)>(plan.runAt??85),jump=p.vy<0&&w.prevJump;
-  if(ticks<wait){move=ticks===0?-w.level.direction:0;jump=false;}
+  if(ticks<wait||ticks<restUntil){move=ticks===0?-w.level.direction:0;jump=false;}
   else if(p.grounded&&target!==undefined&&!target.walk&&!target.fall){
    const floor=w.platforms.find(r=>!r.gone&&Math.abs(p.y+p.h-r.y)<1&&p.x+p.w>r.x&&p.x<r.x+r.w);
    const edge=move>0?floor.x+floor.w-p.x:p.x+p.w-floor.x;
@@ -44,5 +47,5 @@ export function playPlan(i,plan={}){
  return {world:w,inputs,success:w.complete,stage,ticks,landings,wallJumps,route:name};
 }
 if(process.argv[1]?.endsWith('solve.mjs')){
- for(let i=0;i<5;i++)for(const route of Object.keys(ROUTES[i])){const r=playPlan(i,{route});console.log(JSON.stringify({level:i+1,route,success:r.success,stage:r.stage,x:Math.round(r.world.player.x),y:Math.round(r.world.player.y),time:+r.world.time.toFixed(2),wallJumps:r.wallJumps,bandage:r.world.collected,landings:r.landings}));}
+ for(let i=0;i<LEVELS.length;i++)for(const route of Object.keys(ROUTES[i])){const r=playPlan(i,{route});console.log(JSON.stringify({level:i+1,route,success:r.success,stage:r.stage,x:Math.round(r.world.player.x),y:Math.round(r.world.player.y),time:+r.world.time.toFixed(2),wallJumps:r.wallJumps,bandage:r.world.collected,landings:r.landings}));}
 }

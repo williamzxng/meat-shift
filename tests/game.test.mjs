@@ -77,21 +77,21 @@ test('Pendulum and orbital saws follow repeatable paths and their blades are let
 test('Brief wall grace still works after actually separating from the wall',()=>{
   const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,5,{move:1});step(w,16,{move:-1});assert.ok(w.player.x<118);w.step({move:-1,jump:true});assert.ok(w.player.vy<-800);
 });
-test('Death freezes movement, reaches full black, then resets under black',()=>{
+test('Death lingers visibly, fades to black, and resets under black',()=>{
   const w=new World(fixture());step(w,20,{move:1});w.kill();const at={...w.player};const time=w.time;
-  step(w,12,{move:1,jump:true});assert.equal(w.player.x,at.x);assert.equal(w.time,time);assert.ok(blackout(w)>0);
-  step(w,14);assert.equal(blackout(w),1);assert.equal(w.deaths,1);
+  step(w,72,{move:1,jump:true});assert.equal(w.player.x,at.x);assert.equal(w.time,time);assert.equal(blackout(w),0);
+  step(w,24);assert.ok(blackout(w)>0&&blackout(w)<1);step(w,24);assert.equal(blackout(w),1);assert.equal(w.deaths,1);
   while(w.dead)w.step();assert.equal(w.player.x,40);assert.equal(w.time,0);assert.equal(blackout(w),1);assert.ok(w.reveal>0);
-  step(w,20);assert.equal(blackout(w),0);assert.equal(w.deaths,1);
+  step(w,30);assert.equal(blackout(w),0);assert.equal(w.deaths,1);
 });
 test('Repeated retry presses during a death do not multiply deaths',()=>{
   const w=new World(fixture());w.restart();w.restart();w.restart();assert.equal(w.deaths,1);assert.equal(w.dead,PHYSICS.respawn);
 });
 test('Crumbling floors disappear, then a retry restores them',()=>{
-  const w=new World(fixture({solids:[rect(0,500,960,24,'crumble')]}));step(w,90);assert.equal(w.platforms[0].gone,true);w.restart();step(w,80);assert.equal(w.platforms[0].gone,false);
+  const w=new World(fixture({solids:[rect(0,500,960,24,'crumble')]}));step(w,90);assert.equal(w.platforms[0].gone,true);w.restart();while(w.dead)w.step();assert.equal(w.platforms[0].gone,false);
 });
 test('Death loses the current collectible and preserves the attempt ghost',()=>{
-  const w=new World(fixture({bandage:rect(80,474,20,14)}));step(w,30,{move:1});assert.equal(w.collected,true);w.kill();step(w,80);assert.equal(w.collected,false);assert.ok(w.lastGhost.length>0);assert.equal(w.frames.length,0);
+  const w=new World(fixture({bandage:rect(80,474,20,14)}));step(w,30,{move:1});assert.equal(w.collected,true);w.kill();while(w.dead)w.step();assert.equal(w.collected,false);assert.ok(w.lastGhost.length>0);assert.equal(w.frames.length,1);assert.equal(w.attempts.length,1);
 });
 test('Completion freezes the timer',()=>{
   const w=new World(fixture({goal:rect(90,468,26,32)}));step(w,40,{move:1});assert.equal(w.complete,true);const time=w.time;step(w,120,{move:1,jump:true});assert.equal(w.time,time);

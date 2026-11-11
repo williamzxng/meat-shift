@@ -17,7 +17,8 @@ export const LEVELS=[
     spikes:[s(330,1136,110),s(800,1136,80),s(1170,1136,80),s(786,456,74),s(1010,1016,48),s(1360,1016,45)],
     saws:[saw(960,414,70,.3,'x',3.5),saw(810,942,52,1.8,'x',3.2),saw(1390,645,62,1.5,'y',3)],
     signs:[{x:114,y:970,text:'JUMP. JUMP. JUMP.'},{x:346,y:624,text:'↗ UPPER TRANSFER'},{x:469,y:956,text:'→ UNDERPASS'},{x:1070,y:365,text:'HOLD AWAY + JUMP TO LAUNCH'}],
-    arrows:[{x:182,y:830,dir:'up'},{x:368,y:535,dir:'up-right'},{x:590,y:925,dir:'right'},{x:1195,y:530,dir:'right'},{x:1450,y:900,dir:'up-right'}]
+    arrows:[{x:182,y:830,dir:'up'},{x:368,y:535,dir:'up-right'},{x:590,y:925,dir:'right'},{x:1195,y:530,dir:'right'},{x:1450,y:900,dir:'up-right'}],
+    lessons:[{x:354,y:807,lines:['← →  /  A D     MOVE','SPACE / ↑       JUMP','HOLD SHIFT      RUN','HOLD JUMP       GO HIGHER']},{x:665,y:331,lines:['WALL + JUMP     CLIMB','AWAY + JUMP     LAUNCH']},{x:902,y:922,lines:['R   RETRY','ESC PAUSE / MAP']}]
   },
   {
     id:'crosscut',name:'Crosscut',subtitle:'Thread the teeth. Or take the long way underneath.',color:'#849faf',width:1900,height:1270,direction:-1,par:20,
@@ -73,5 +74,20 @@ export const LEVELS=[
     saws:[orbit(516,735,74,1.2,3.7),saw(980,955,96,.7,'x',2.9),saw(1620,1120,52,1.8,'y',2.8,22),saw(911,1350,120,2,'x',3.4),orbit(730,365,72,.5,4.3),saw(445,225,65,1,'y',3.1)],
     signs:[{x:157,y:1370,text:'ONE LAST RUN.'},{x:610,y:1260,text:'→ OUTER LOOP'},{x:393,y:596,text:'↗ HEART CUT / SHORTCUT'},{x:1539,y:483,text:'↖ TAKE IT HOME'}],
     arrows:[{x:230,y:1220,dir:'up'},{x:453,y:949,dir:'up-right'},{x:1380,y:1100,dir:'right'},{x:1620,y:730,dir:'up'},{x:1370,y:310,dir:'left'},{x:388,y:260,dir:'up-left'}]
+  },
+  {
+    id:'redline',name:'Redline',subtitle:'Beat your rival to the finish. Bring her home.',boss:true,color:'#c96b61',width:3100,height:1400,direction:1,par:11.5,
+    spawn:{x:145,y:1224},goal:r(2935,458,26,32),bandage:r(1740,222,20,14),
+    solids:[
+      r(0,1250,400,150),r(270,930,40,320,'grip'),r(540,810,240,590,'machine'),
+      r(940,630,45,500,'grip'),r(1160,920,260,480),r(1460,480,45,550,'grip'),
+      r(1640,320,45,710,'grip'),r(1910,500,300,900,'machine'),r(2420,300,45,700,'grip'),r(2690,490,410,910),
+      r(80,1000,40,250,'grip'),r(1110,700,110,24,'crumble'),r(1740,590,90,24,'crumble'),r(2290,820,100,24,'crumble')
+    ],
+    spikes:[s(400,1386,140),s(780,1386,380),s(1420,1386,490),s(2210,1386,480),s(625,796,48),s(2020,486,60)],
+    saws:[saw(850,710,60,1,'y',3.3,22),saw(1280,863,65,1.7,'x',3.5,22),saw(1565,710,60,.6,'y',3.6,21),saw(2310,430,85,2,'y',3.8,23)],
+    signs:[{x:123,y:1160,text:'NO SECOND PLACE.'},{x:1155,y:667,text:'KEEP THE CHAIN ALIVE'},{x:2685,y:428,text:'BRING HER HOME →'}],
+    arrows:[{x:200,y:1100,dir:'up'},{x:447,y:875,dir:'up-right'},{x:824,y:650,dir:'up-right'},{x:1550,y:550,dir:'up'},{x:2260,y:450,dir:'right'}],
+    lessons:[{x:333,y:1050,lines:['SHIFT + →    RACE','SPACE        JUMP','BEAT THE RED RIVAL TO HER.']}]
   }
 ];
