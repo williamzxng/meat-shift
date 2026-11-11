@@ -5,11 +5,11 @@ export class Camera{
   resize(width,height){this.width=width;this.height=height;}
   follow(world,dt,snap=false){
     if(world.dead&&!snap)return;
-    const p=world.player,desiredLead=p.face*Math.min(95,Math.abs(p.vx)*.32);
+    const p=world.player,desiredLead=p.face*Math.min(130,Math.abs(p.vx)*.26);
     this.lead=snap?desiredLead:this.lead+(desiredLead-this.lead)*(1-Math.exp(-5*dt));
     const tx=clamp(p.x+p.w/2-this.width*.5+this.lead,0,Math.max(0,world.level.width-this.width));
     const ty=clamp(p.y+p.h/2-this.height*.58+clamp(p.vy*.1,-85,75),0,Math.max(0,world.level.height-this.height));
-    const blend=snap?1:1-Math.exp(-10*dt);this.x+=(tx-this.x)*blend;this.y+=(ty-this.y)*blend;
+    const blend=snap?1:1-Math.exp(-13*dt);this.x+=(tx-this.x)*blend;this.y+=(ty-this.y)*blend;
   }
 }
 export function blackout(world){

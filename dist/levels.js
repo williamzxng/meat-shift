@@ -1,48 +1,77 @@
 const r=(x,y,w,h,kind='stone')=>({x,y,w,h,kind});
-const spikes=(x,y,w,h=14)=>({x,y,w,h});
-const saw=(x,y,range=50,phase=0,axis='y',period=3.2)=>({x,y,r:24,axis,range,period,phase});
+const s=(x,y,w,h=14,dir='up')=>({x,y,w,h,dir});
+const saw=(x,y,range=50,phase=0,axis='y',period=3.2,r=24)=>({x,y,r,axis,range,period,phase});
+const orbit=(x,y,range,phase=0,period=4)=>({...saw(x,y,range,phase,'x',period,23),kind:'orbit'});
+const pendulum=(x,y,length,swing=.6,phase=0)=>({x,y,length,swing,phase,period:3.8,r:29,range:length,kind:'pendulum'});
 export const LEVELS=[
   {
-    id:'higher-ground',name:'Higher Ground',subtitle:'Find your feet. Then leave the ground.',color:'#bd895d',width:2200,height:1060,direction:1,par:18,
-    spawn:{x:80,y:874},goal:r(2090,278,26,32),bandage:r(1190,430,20,14),
-    solids:[r(0,900,340,160),r(440,810,210,250),r(740,710,210,350),r(1040,610,210,450),r(1330,510,210,550),r(1620,410,210,650),r(1900,310,300,750)],
-    spikes:[spikes(340,1046,100),spikes(650,1046,90),spikes(950,1046,90),spikes(1250,1046,80),spikes(1540,1046,80),spikes(1830,1046,70)],saws:[],
-    signs:[{x:85,y:825,text:'A / D  MOVE     SPACE  JUMP'},{x:500,y:745,text:'HOLD JUMP TO REACH HIGHER'},{x:1070,y:555,text:'SHIFT TO RUN   ↗'},{x:1930,y:250,text:'YOU MADE IT. →'}],
-    arrows:[{x:315,y:820,dir:'up-right'},{x:930,y:620,dir:'up-right'},{x:1530,y:420,dir:'up-right'}]
+    id:'ricochet',name:'Ricochet',subtitle:'Kick up the slot. Choose your way through.',color:'#b79057',width:1840,height:1150,direction:1,par:18,
+    spawn:{x:170,y:1004},goal:r(1740,668,26,32),bandage:r(526,244,20,14),
+    solids:[
+      r(0,1030,330,120),r(60,480,40,550,'grip'),r(270,650,50,380,'grip'),
+      r(400,700,180,32),r(450,280,45,300,'grip'),r(650,470,420,400,'machine'),
+      r(1270,400,50,500,'grip'),r(1500,700,340,450),
+      r(440,1030,360,120),r(880,1030,290,120),r(1250,1030,250,120),
+      r(1100,680,100,24,'crumble'),r(1560,390,140,26,'crumble')
+    ],
+    spikes:[s(330,1136,110),s(800,1136,80),s(1170,1136,80),s(786,456,74),s(1010,1016,48),s(1360,1016,45)],
+    saws:[saw(960,414,70,.3,'x',3.5),saw(810,942,52,1.8,'x',3.2),saw(1390,645,62,1.5,'y',3)],
+    signs:[{x:114,y:970,text:'JUMP. JUMP. JUMP.'},{x:346,y:624,text:'↗ UPPER TRANSFER'},{x:469,y:956,text:'→ UNDERPASS'},{x:1070,y:365,text:'HOLD AWAY + JUMP TO LAUNCH'}],
+    arrows:[{x:182,y:830,dir:'up'},{x:368,y:535,dir:'up-right'},{x:590,y:925,dir:'right'},{x:1195,y:530,dir:'right'},{x:1450,y:900,dir:'up-right'}]
   },
   {
-    id:'wrong-way',name:'Wrong Way',subtitle:'Some shifts go in the other direction.',color:'#839eab',width:2460,height:1060,direction:-1,par:22,
-    spawn:{x:2330,y:874},goal:r(85,328,26,32),bandage:r(1550,540,20,14),
-    solids:[r(2140,900,320,160),r(1810,810,220,250),r(1480,720,220,340),r(1150,630,220,430),r(820,540,220,520),r(490,450,220,610),r(0,360,390,700)],
-    spikes:[spikes(2030,1046,110),spikes(1700,1046,110),spikes(1370,1046,110),spikes(1040,1046,110),spikes(710,1046,110),spikes(390,1046,100)],
-    saws:[saw(1757,790,44,1.3),saw(766,545,55,2.2)],
-    signs:[{x:2180,y:815,text:'← THE EXIT IS THAT WAY'},{x:1170,y:570,text:'MAKE YOUR OWN MOMENTUM.'},{x:140,y:300,text:'← CLOCK OUT'}],
-    arrows:[{x:2080,y:770,dir:'up-left'},{x:1430,y:590,dir:'up-left'},{x:760,y:410,dir:'up-left'}]
+    id:'crosscut',name:'Crosscut',subtitle:'Thread the teeth. Or take the long way underneath.',color:'#849faf',width:1900,height:1270,direction:-1,par:20,
+    spawn:{x:1810,y:1124},goal:r(100,678,26,32),
+    bandage:r(1000,262,20,14),
+    solids:[
+      r(1600,1150,300,120),r(1735,820,42,330,'grip'),r(1510,690,45,460,'grip'),r(1320,470,45,560,'grip'),
+      r(720,540,500,420,'machine'),r(890,320,230,70,'machine'),r(400,580,45,400,'grip'),r(0,710,280,560),
+      r(600,1150,870,120),r(1275,1066,70,20,'crumble'),r(600,860,30,290,'grip'),r(550,460,100,24)
+    ],
+    spikes:[s(1470,1256,130),s(280,1256,320),s(922,390,164,14,'down'),s(832,526,44),s(1165,1136,48),s(810,1136,44)],
+    saws:[saw(1437,770,49,1.1,'x',2.6,22),saw(1040,508,80,2,'x',3.1,21),saw(620,700,90,.8,'y',3.6),saw(995,1038,110,2.5,'x',3.7,22)],
+    signs:[{x:1620,y:1085,text:'← LAUNCH LEFT'},{x:867,y:293,text:'ROOFTOP / FAST'},{x:822,y:1078,text:'SERVICE TUNNEL / LOW'}],
+    arrows:[{x:1650,y:965,dir:'up-left'},{x:1435,y:575,dir:'up-left'},{x:1290,y:1085,dir:'left'},{x:680,y:1008,dir:'left'},{x:340,y:610,dir:'left'}]
   },
   {
-    id:'chimney',name:'The Chimney',subtitle:'Up is a direction. Walls are a route.',color:'#a98f68',width:1120,height:2240,direction:1,par:28,
-    spawn:{x:430,y:2054},goal:r(1040,198,26,32),bandage:r(455,1125,20,14),
-    solids:[r(0,2080,1120,160),r(250,220,60,1860),r(590,450,60,1630),r(310,1290,90,26),r(720,340,160,36),r(940,230,180,2010)],
-    spikes:[spikes(680,2226,260)],saws:[saw(334,1670,48,0),saw(566,920,45,1.1)],
-    signs:[{x:350,y:1995,text:'PUSH INTO THE WALL. JUMP AGAIN.'},{x:345,y:1535,text:'A LITTLE GRIP. A LOT OF LIFT.'},{x:346,y:740,text:'KEEP CLIMBING.'}],
-    arrows:[{x:460,y:1830,dir:'up'},{x:460,y:1400,dir:'up'},{x:460,y:1040,dir:'up'},{x:680,y:370,dir:'up-right'}]
+    id:'needle-thread',name:'Needle Thread',subtitle:'Two shafts. One crossover. Keep the chain alive.',color:'#a08caf',width:1280,height:1850,direction:1,par:23,
+    spawn:{x:610,y:1734},goal:r(1190,218,26,32),bandage:r(300,960,20,14),
+    solids:[
+      r(240,1760,720,90),r(360,1100,50,620,'grip'),r(360,500,50,440,'grip'),
+      r(570,1030,100,690,'machine'),r(570,300,100,590,'machine'),r(830,280,50,1440,'grip'),
+      r(230,1020,130,26,'crumble'),r(1040,250,240,1600),r(920,480,70,24,'crumble')
+    ],
+    spikes:[s(410,1320,14,94,'right'),s(556,690,14,90,'left'),s(960,1836,80),s(240,1836,120)],
+    saws:[saw(750,1420,75,1.1,'y',3.3,22),saw(748,1000,50,2.1,'x',2.8,21),saw(491,1230,50,.2,'x',3.3,20),saw(973,210,55,1.3,'y',3.2,23)],
+    signs:[{x:425,y:1684,text:'↖ CLOSE QUARTERS'},{x:687,y:1684,text:'SAW SHAFT ↗'},{x:455,y:975,text:'↔ CROSSOVER'},{x:432,y:430,text:'ONE MORE TRANSFER.'}],
+    arrows:[{x:490,y:1500,dir:'up'},{x:750,y:1550,dir:'up'},{x:620,y:967,dir:'right'},{x:753,y:550,dir:'up'},{x:957,y:340,dir:'up-right'}]
   },
   {
-    id:'switchback',name:'Switchback',subtitle:'Follow the climb. Then turn it around.',color:'#9d86b5',width:2160,height:1730,direction:1,par:36,
-    spawn:{x:70,y:1544},goal:r(130,218,26,32),bandage:r(1970,710,20,14),
-    solids:[r(0,1570,300,160),r(400,1460,200,270),r(700,1350,200,380),r(1000,1240,200,490),r(1300,1130,200,600),r(1600,1020,200,710),r(1880,910,280,820),r(1580,800,180,30),r(1280,690,190,28,'crumble'),r(980,580,190,30),r(680,470,190,28,'crumble'),r(380,360,190,30),r(50,250,220,30)],
-    spikes:[spikes(300,1716,100),spikes(600,1716,100),spikes(900,1716,100),spikes(1200,1716,100),spikes(1500,1716,100),spikes(1800,1716,80)],
-    saws:[saw(935,1315,40,1.8),saw(1225,615,42,2.3)],
-    signs:[{x:70,y:1485,text:'FOLLOW THE LIGHT.'},{x:1860,y:845,text:'NOW HEAD BACK. ↖'},{x:1030,y:520,text:'DON’T GET COMFORTABLE.'}],
-    arrows:[{x:340,y:1450,dir:'up-right'},{x:1260,y:1120,dir:'up-right'},{x:2040,y:810,dir:'up-left'},{x:1500,y:680,dir:'up-left'},{x:590,y:350,dir:'up-left'}]
+    id:'pendulum',name:'Pendulum',subtitle:'Ride the upper machinery, or slip beneath the swings.',color:'#bda06a',width:2200,height:1340,direction:1,par:25,
+    spawn:{x:178,y:1094},goal:r(2090,668,26,32),bandage:r(1140,215,20,14),
+    solids:[
+      r(0,1120,310,220),r(90,530,40,590,'grip'),r(250,740,45,380,'grip'),r(360,900,160,26),
+      r(590,470,190,300,'machine'),r(1030,360,210,370,'machine'),r(1480,470,170,300,'machine'),
+      r(1850,700,350,640),r(400,1050,260,24,'crumble'),r(760,1070,180,26),r(1100,1080,180,24,'crumble'),r(1450,1040,200,26),r(1750,990,170,24,'crumble'),
+      r(1350,270,40,260,'grip')
+    ],
+    spikes:[s(310,1326,1540),s(650,456,45),s(1500,456,44)],
+    saws:[pendulum(855,410,530,.57,.3),pendulum(1310,360,570,.55,2),pendulum(1770,400,480,.6,3.4),orbit(1135,350,76,2.5,4.5)],
+    signs:[{x:145,y:1055,text:'CHAIN JUMPS'},{x:589,y:412,text:'MACHINE TOPS / FAST'},{x:761,y:1007,text:'LOW BRIDGES / TIMED'}],
+    arrows:[{x:191,y:893,dir:'up'},{x:466,y:687,dir:'up-right'},{x:875,y:421,dir:'right'},{x:1000,y:1013,dir:'right'},{x:1730,y:610,dir:'right'}]
   },
   {
-    id:'overtime',name:'Overtime',subtitle:'Across the rooftops. Above the noise.',color:'#c17762',width:2640,height:2030,direction:1,par:38,
-    spawn:{x:70,y:1824},goal:r(1510,238,26,32),bandage:r(2370,480,20,14),
-    solids:[r(0,1850,320,180),r(400,1500,55,530),r(570,1430,190,600),r(850,1310,190,720),r(1150,1180,190,28,'crumble'),r(1440,1050,190,980),r(1730,920,190,28,'crumble'),r(2020,790,190,1240),r(2310,660,330,1370),r(2040,530,170,30),r(1750,400,180,28,'crumble'),r(1440,270,200,35)],
-    spikes:[spikes(320,2016,80),spikes(455,2016,115),spikes(760,2016,90),spikes(1040,2016,400),spikes(1630,2016,390),spikes(2210,2016,100)],
-    saws:[saw(805,1410,58,2),saw(1388,1125,48,.8),saw(1975,570,40,2.4)],
-    signs:[{x:64,y:1730,text:'WALLS ARE JUST ANOTHER WAY UP.'},{x:2350,y:590,text:'↖ ONE LAST TURN.'},{x:1455,y:205,text:'END OF THE LINE.'}],
-    arrows:[{x:355,y:1690,dir:'up'},{x:1090,y:1240,dir:'up-right'},{x:1970,y:830,dir:'up-right'},{x:2420,y:550,dir:'up-left'},{x:1690,y:290,dir:'up-left'}]
+    id:'dead-reckoning',name:'Dead Reckoning',subtitle:'Loop around the engine. Or cut straight through its heart.',color:'#bb7565',width:2000,height:1600,direction:1,par:30,
+    spawn:{x:193,y:1444},goal:r(160,218,26,32),bandage:r(490,552,20,14),
+    solids:[
+      r(0,1470,500,130),r(100,900,40,570,'grip'),r(320,1120,45,350,'grip'),
+      r(650,1000,600,160,'machine'),r(600,1470,1140,130),r(1500,530,50,620,'grip'),r(1690,330,50,1140,'grip'),
+      r(580,400,680,160,'machine'),r(540,600,40,550,'grip'),r(900,660,45,250,'grip'),r(1100,580,45,270,'grip'),
+      r(60,250,250,40),r(370,650,110,24,'crumble'),r(1320,720,110,26,'crumble'),r(1310,380,100,26,'crumble')
+    ],
+    spikes:[s(500,1586,100),s(1550,1586,450),s(845,986,68),s(1050,386,60),s(1550,880,14,78,'right')],
+    saws:[orbit(516,735,74,1.2,3.7),saw(980,955,96,.7,'x',2.9),saw(1620,1120,52,1.8,'y',2.8,22),saw(911,1350,120,2,'x',3.4),orbit(730,365,72,.5,4.3),saw(445,225,65,1,'y',3.1)],
+    signs:[{x:157,y:1370,text:'ONE LAST RUN.'},{x:610,y:1260,text:'→ OUTER LOOP'},{x:393,y:596,text:'↗ HEART CUT / SHORTCUT'},{x:1539,y:483,text:'↖ TAKE IT HOME'}],
+    arrows:[{x:230,y:1220,dir:'up'},{x:453,y:949,dir:'up-right'},{x:1380,y:1100,dir:'right'},{x:1620,y:730,dir:'up'},{x:1370,y:310,dir:'left'},{x:388,y:260,dir:'up-left'}]
   }
 ];

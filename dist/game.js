@@ -3,11 +3,11 @@ import {World,DT,PHYSICS} from './engine.js';
 import {Renderer} from './renderer.js';
 import {clamp} from './camera.js';
 const $=id=>document.getElementById(id),canvas=$('game'),renderer=new Renderer(canvas),menu=$('pauseMenu');
-const SAVE_KEY='meat-shift-v2';
+const SAVE_KEY='meat-shift-v3';
 let save={levels:LEVELS.map(()=>({best:null,bandage:false,deaths:0})),sound:true,ghost:false,currentLevel:0};
 try{
   const stored=JSON.parse(localStorage.getItem(SAVE_KEY));
-  const legacy=JSON.parse(localStorage.getItem('meat-shift-v1'));
+  const legacy=JSON.parse(localStorage.getItem('meat-shift-v2'))||JSON.parse(localStorage.getItem('meat-shift-v1'));
   const settings=stored||legacy;
   if(settings){save.sound=settings.sound!==false;save.ghost=settings.ghost===true;}
   if(stored&&Array.isArray(stored.levels)){

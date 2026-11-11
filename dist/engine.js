@@ -1,18 +1,23 @@
 export const DT = 1 / 120;
 export const PHYSICS = Object.freeze({
-  walk:240, run:340, accel:2600, airAccel:2250, friction:2200, airFriction:260,
-  gravity:1800, fallGravity:2500, jump:820, jumpCut:320,
-  wallJump:865, wallKick:200, wallLock:.065, wallGrace:.14, wallDetach:.10,
+  walk:380, run:560, accel:6800, airAccel:4600, friction:4800, airFriction:160,
+  gravity:2000, fallGravity:2800, jump:875, jumpCut:320,
+  wallJump:920, wallKick:475, wallKickRun:580, wallKickClimb:270, wallLock:.055, wallGrace:.14, wallDetach:.075,
   wallSlide:100, wallSlideStart:48, wallBrake:6800, maxFall:1100,
   coyote:.10, buffer:.12, respawn:.50, reveal:.14, crumble:.72
 });
 const approach=(v,t,a)=>v<t?Math.min(t,v+a):Math.max(t,v-a);
 export const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-export function sawPosition(s,t){const d=Math.sin(t*Math.PI*2/s.period+s.phase)*s.range;return {x:s.x+(s.axis==='x'?d:0),y:s.y+(s.axis==='y'?d:0)};}
+export function sawPosition(s,t){
+  const angle=t*Math.PI*2/s.period+s.phase;
+  if(s.kind==='orbit')return {x:s.x+Math.cos(angle)*s.range,y:s.y+Math.sin(angle)*s.range};
+  if(s.kind==='pendulum'){const swing=Math.sin(angle)*s.swing;return {x:s.x+Math.sin(swing)*s.length,y:s.y+Math.cos(swing)*s.length};}
+  const d=Math.sin(angle)*s.range;return {x:s.x+(s.axis==='x'?d:0),y:s.y+(s.axis==='y'?d:0)};
+}
 export class World {
   constructor(level){this.level=level;this.deaths=0;this.lastGhost=[];this.events=[];this.reset();}
   reset(reveal=0){
-    this.player={...this.level.spawn,w:22,h:26,vx:0,vy:0,grounded:false,wall:0,face:this.level.direction||1,lock:0,sliding:false};
+    this.player={...this.level.spawn,w:22,h:26,vx:0,vy:0,grounded:false,wall:0,face:this.level.direction||1,lock:0,launch:0,sliding:false};
     this.platforms=this.level.solids.map(r=>({...r,crack:0,gone:false}));
     this.time=0;this.started=false;this.dead=0;this.reveal=reveal;this.complete=false;this.collected=false;
     this.coyote=0;this.buffer=0;this.prevJump=false;this.wallGrace=0;this.lastWall=0;this.wallTime=0;this.detachTime=0;
@@ -41,7 +46,7 @@ export class World {
     this.buffer=input.jump&&!this.prevJump?F.buffer:Math.max(0,this.buffer-dt);
     this.coyote=p.grounded?F.coyote:Math.max(0,this.coyote-dt);
     if(!input.jump&&this.prevJump&&p.vy < -F.jumpCut)p.vy=-F.jumpCut;
-    this.prevJump=!!input.jump;p.lock=Math.max(0,p.lock-dt);
+    this.prevJump=!!input.jump;p.lock=Math.max(0,p.lock-dt);p.launch=Math.max(0,p.launch-dt);
     const contacts=this.platforms.filter(r=>!r.gone);
     let wall=this.wallContact(contacts);
     if(wall&&!p.grounded&&!p.lock){this.lastWall=wall;this.wallGrace=F.wallGrace;this.wallTime+=dt;}
@@ -50,7 +55,9 @@ export class World {
     if(this.buffer>0){
       if(this.coyote>0){p.vy=-F.jump;p.grounded=false;this.coyote=0;this.buffer=0;this.events.push({type:'jump',x:p.x+11,y:p.y+26});}
       else if((wall||this.wallGrace>0)&&!p.lock){
-        const side=wall||this.lastWall;p.vy=-F.wallJump;p.vx=-side*F.wallKick;p.lock=F.wallLock;p.face=-side;
+        const side=wall||this.lastWall;
+        const kick=move===side?F.wallKickClimb:input.run?F.wallKickRun:F.wallKick;
+        p.vy=-F.wallJump;p.vx=-side*kick;p.lock=F.wallLock;p.launch=.22;p.face=-side;
         this.buffer=0;this.wallGrace=0;this.wallTime=0;this.detachTime=0;wall=0;
         this.events.push({type:'walljump',x:p.x+11,y:p.y+20});
       }
@@ -58,7 +65,11 @@ export class World {
     const holdingWall=wall&&!p.grounded&&this.detachTime<F.wallDetach;
     if(!p.lock){
       if(holdingWall&&move===-wall)p.vx=0;
-      else if(move){p.vx=approach(p.vx,move*(input.run?F.run:F.walk),(p.grounded?F.accel:F.airAccel)*dt);p.face=move;}
+      else if(move){
+        let speed=input.run?F.run:F.walk;
+        if(!p.grounded&&p.launch&&Math.sign(p.vx)===move)speed=Math.max(speed,Math.abs(p.vx));
+        p.vx=approach(p.vx,move*speed,(p.grounded?F.accel:F.airAccel)*dt);p.face=move;
+      }
       else p.vx=approach(p.vx,0,(p.grounded?F.friction:F.airFriction)*dt);
     }
     let gravity=p.vy>0?F.fallGravity:F.gravity;

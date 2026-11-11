@@ -1,19 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {World,DT,PHYSICS} from '../dist/engine.js';
+import {World,DT,PHYSICS,sawPosition,overlap} from '../dist/engine.js';
 import {Camera,blackout} from '../dist/camera.js';
 import {LEVELS} from '../dist/levels.js';
-import {playPlan} from './solve.mjs';
+import {playPlan,ROUTES,BANDAGE_ROUTES} from './solve.mjs';
 const rect=(x,y,w,h,kind='stone')=>({x,y,w,h,kind});
 const fixture=(changes={})=>({width:960,height:540,spawn:{x:40,y:474},solids:[rect(0,500,960,40)],spikes:[],saws:[],goal:rect(900,468,26,32),bandage:rect(700,400,20,14),...changes});
 const step=(w,n,input={})=>{for(let i=0;i<n;i++)w.step(input);};
-for(let i=0;i<5;i++)test(`Scrolling level ${i+1}: ${LEVELS[i].name} can be finished without dying`,()=>{
-  const result=playPlan(i);assert.equal(result.world.deaths,0);assert.equal(result.success,true);assert.ok(result.world.time<LEVELS[i].par);
-  assert.ok(result.world.player.y<LEVELS[i].spawn.y-500);
-  if(i===1)assert.ok(result.world.player.x<LEVELS[i].spawn.x-2000);
-  if(i===3)assert.ok(Math.max(...result.world.frames.map(p=>p.x))>1900&&result.world.player.x<200);
+for(let i=0;i<5;i++){
+  for(const route of Object.keys(ROUTES[i]))test(`${LEVELS[i].name}: ${route} route finishes with live hazards and no deaths`,()=>{
+    const result=playPlan(i,{route});assert.equal(result.world.deaths,0);assert.equal(result.success,true);assert.ok(result.world.time<LEVELS[i].par);
+    assert.ok(result.wallJumps>=3);assert.ok(result.world.player.y<LEVELS[i].spawn.y-300);
+    if(i===1)assert.ok(result.world.player.x<LEVELS[i].spawn.x-1500);
+  });
+  test(`${LEVELS[i].name}: bandage can be collected and carried to the exit`,()=>{
+    const result=playPlan(i,{waypoints:BANDAGE_ROUTES[i],wait:[0,0,18,0,33][i]});
+    assert.equal(result.success,true);assert.equal(result.world.deaths,0);assert.equal(result.world.collected,true);
+  });
+}
+test('The two routes take different passages, rather than different landing points',()=>{
+  for(const [i,x] of [[0,900],[1,1000],[3,1140]]){
+    const y=route=>{const frames=playPlan(i,{route}).world.frames.filter(p=>Math.abs(p.x-x)<60);assert.ok(frames.length);return Math.min(...frames.map(p=>p.y));};
+    assert.ok(y('lower')-y('upper')>300);
+  }
+  assert.ok(Math.min(...playPlan(2,{route:'left'}).world.frames.map(p=>p.x))<420);
+  assert.ok(Math.min(...playPlan(2,{route:'right'}).world.frames.filter(p=>p.y<1600).map(p=>p.x))>670);
+  assert.ok(Math.max(...playPlan(4,{route:'outer'}).world.frames.map(p=>p.x))>1690);
+  assert.ok(Math.max(...playPlan(4,{route:'shortcut'}).world.frames.map(p=>p.x))<800);
 });
-test('A full jump has about 70 percent more height than the original prototype',()=>{
+test('Every spawn is clear of solid geometry and hazards',()=>{
+  for(const level of LEVELS){const w=new World(level);assert.ok(!level.solids.some(r=>overlap(w.player,r)));step(w,20);assert.equal(w.deaths,0);}
+});
+test('Held jumps retain height while a quick release makes a short hop',()=>{
   const height=n=>{const w=new World(fixture());w.step();let min=w.player.y;for(let i=0;i<150;i++){w.step({jump:i<n});min=Math.min(min,w.player.y);}return 474-min;};
   assert.ok(height(80)>180&&height(80)<200);assert.ok(height(5)<65);assert.ok(height(80)-height(5)>110);
 });
@@ -34,9 +52,27 @@ test('Wall contact smoothly brakes a fast fall, even after movement is released'
   const w=new World(fixture({height:1200,spawn:{x:118,y:250},solids:[rect(140,50,40,1150)]}));w.player.vy=900;w.step();const initial=w.player.vy;
   assert.ok(initial<900&&initial>PHYSICS.wallSlide);step(w,30);assert.ok(w.player.vy<=PHYSICS.wallSlide);assert.equal(w.player.sliding,true);
 });
-test('Wall jumps emphasize height and allow direction-before-jump inputs',()=>{
+test('Wall launch accepts direction-before-jump and preserves its outward speed',()=>{
   const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,10,{move:1});const x=w.player.x;step(w,5,{move:-1});assert.equal(w.player.x,x);
-  w.step({move:-1,jump:true});assert.ok(w.player.vy<-800);assert.ok(w.player.vx<0);assert.ok(Math.abs(w.player.vx)<240);
+  w.step({move:-1,jump:true});assert.ok(w.player.vy<-850);assert.equal(w.player.vx,-475);
+  step(w,18,{move:-1,jump:true});assert.equal(w.player.vx,-475);assert.ok(w.player.x<x-70);
+});
+test('Sprint launches travel faster; holding toward the wall gives a tighter climb',()=>{
+  const wall=()=>new World(fixture({height:1500,spawn:{x:118,y:500},solids:[rect(140,0,40,1450)]}));
+  const launch=wall(),climb=wall();launch.step({move:-1,run:true,jump:true});climb.step({move:1,run:true,jump:true});
+  assert.equal(launch.player.vx,-580);assert.equal(climb.player.vx,-270);assert.equal(launch.player.vy,climb.player.vy);
+  step(climb,30,{move:1,jump:true});assert.equal(climb.player.wall,1);climb.step({move:1});climb.step({move:1,jump:true});assert.ok(climb.player.vy<-850);
+});
+test('Sprint reaches full speed within a tenth of a second and brakes promptly',()=>{
+  const w=new World(fixture());w.step();step(w,12,{move:1,run:true});assert.equal(w.player.vx,560);
+  const x=w.player.x;step(w,15);assert.equal(w.player.vx,0);assert.ok(w.player.x-x<35);
+});
+test('Pendulum and orbital saws follow repeatable paths and their blades are lethal',()=>{
+  for(const s of LEVELS[3].saws){
+    const p=sawPosition(s,0),q=sawPosition(s,s.period);assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<.001);
+    assert.ok(Math.abs(Math.hypot(p.x-s.x,p.y-s.y)-(s.kind==='pendulum'?s.length:s.range))<.001);
+    const w=new World(fixture({width:2400,height:1500,spawn:{x:p.x-11,y:p.y-13},solids:[],saws:[s]}));w.step();assert.equal(w.deaths,1);
+  }
 });
 test('Brief wall grace still works after actually separating from the wall',()=>{
   const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,5,{move:1});step(w,16,{move:-1});assert.ok(w.player.x<118);w.step({move:-1,jump:true});assert.ok(w.player.vy<-800);
@@ -60,11 +96,11 @@ test('Death loses the current collectible and preserves the attempt ghost',()=>{
 test('Completion freezes the timer',()=>{
   const w=new World(fixture({goal:rect(90,468,26,32)}));step(w,40,{move:1});assert.equal(w.complete,true);const time=w.time;step(w,120,{move:1,jump:true});assert.equal(w.time,time);
 });
-test('Camera follows every complete route, including the turn left and vertical climb',()=>{
-  for(let i=0;i<5;i++){
-    const {inputs}=playPlan(i),w=new World(LEVELS[i]),camera=new Camera();camera.resize(960,640);camera.follow(w,0,true);
+test('Camera keeps every route in view during fast wall chains and reverse travel',()=>{
+  for(let i=0;i<5;i++)for(const route of Object.keys(ROUTES[i])){
+    const {inputs}=playPlan(i,{route}),w=new World(LEVELS[i]),camera=new Camera();camera.resize(960,640);camera.follow(w,0,true);const startY=camera.y;
     for(const input of inputs){w.step(input);camera.follow(w,DT);assert.ok(w.player.x>=camera.x-30&&w.player.x<camera.x+camera.width+30);assert.ok(w.player.y>=camera.y-30&&w.player.y<camera.y+camera.height+30);assert.ok(camera.x>=0&&camera.y>=0);}
-    assert.ok(camera.y<LEVELS[i].height-640-200);
+    assert.ok(camera.y<startY-150);
   }
 });
 test('Camera stays still at impact and snaps back only when the world resets',()=>{
