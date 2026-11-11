@@ -19,6 +19,13 @@ export function readProgress(storage,levels){
   }catch{}
   return empty;
 }
+export function resetProgress(storage,levels,settings){
+  const fresh=readProgress({getItem:()=>null},levels);
+  fresh.sound=settings.sound;fresh.ghost=settings.ghost;
+  // Keep an explicit empty current save so legacy records cannot migrate back in.
+  storage.setItem(SAVE_KEY,JSON.stringify(fresh));
+  return fresh;
+}
 export function recordClear(save,index,world){
   const r=save.levels[index],previous=r.best;r.best=Math.min(r.best??Infinity,world.time);r.bandage||=world.collected;
   return {newBest:previous===null||world.time<previous,grade:gradeFor(world.time,world.level.par),time:world.time,deaths:world.deaths,bandage:world.collected};

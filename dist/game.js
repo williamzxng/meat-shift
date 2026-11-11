@@ -3,15 +3,16 @@ import {World,DT} from './engine.js';
 import {Renderer} from './renderer.js';
 import {Session} from './session.js';
 import {RIVAL} from './rival.js';
-import {SAVE_KEY,readProgress,gradeFor,canEnterLevel,nextLevel,timerText} from './progress.js';
+import {SAVE_KEY,readProgress,resetProgress,gradeFor,canEnterLevel,nextLevel,timerText} from './progress.js';
 import {clamp,blackout} from './camera.js';
 import {drawComic,drawEnding} from './story.js';
 import {FrontendArt,MAP_POINTS} from './world-art.js';
 const $=id=>document.getElementById(id),canvas=$('game'),renderer=new Renderer(canvas);
 const frontend=new FrontendArt(canvas,$('mapArt'));
-const pauseMenu=$('pauseMenu'),controlsMenu=$('controlsMenu');
+const pauseMenu=$('pauseMenu'),controlsMenu=$('controlsMenu'),resetMenu=$('resetMenu');
 let storage;try{storage=localStorage;}catch{storage={getItem:()=>null,setItem:()=>{}};}
-const save=readProgress(storage,LEVELS),session=new Session(LEVELS,RIVAL,save),keys=new Set(),touch=new Set();
+const save=readProgress(storage,LEVELS),keys=new Set(),touch=new Set();
+let session=new Session(LEVELS,RIVAL,save);
 let preview=new World(LEVELS[0]),selected=nextLevel(save),last=0,acc=0,visualTime=0,shownMode='',audio,noiseBuffer,noticeTimer,controlsFromPause=false;
 const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
 function persist(){try{storage.setItem(SAVE_KEY,JSON.stringify(save));}catch{}}
@@ -65,16 +66,30 @@ function pause(){if(session.transition)return;session.pause();if(session.mode!==
 function resume(){session.resume();pauseMenu.close();clearInput();acc=0;syncScreen();canvas.focus({preventScroll:true});unlockAudio();}
 function controls(){controlsFromPause=pauseMenu.open;if(controlsFromPause)pauseMenu.close();controlsMenu.showModal();}
 function closeControls(){controlsMenu.close();if(controlsFromPause)pauseMenu.showModal();}
+function cancelReset(){resetMenu.close();controlsMenu.showModal();$('resetProgress').focus();}
+function confirmReset(){
+ let fresh;try{fresh=resetProgress(storage,LEVELS,save);}catch{$('resetError').hidden=false;return;}
+ Object.assign(save,fresh);resetMenu.close();controlsFromPause=false;clearInput();
+ // Replace every transient run state too, preserving the fade that returns home.
+ session.resume();session.inputLock=0;session.transition=null;
+ session.fadeTo(()=>{
+  const transition=session.transition,inputLock=session.inputLock;
+  session=Object.assign(new Session(LEVELS,RIVAL,save),{transition,inputLock});
+  selected=0;frontend.marker={x:MAP_POINTS[0][0],y:MAP_POINTS[0][1]};acc=0;
+  renderer.setLevel(LEVELS[0],0,session.world);soundLabels();showHome();
+ });
+}
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notice('Fullscreen unavailable');}}
 function input(){const has=(...codes)=>codes.some(k=>keys.has(k));return {move:(has('KeyD','ArrowRight')||touch.has('right')?1:0)-(has('KeyA','ArrowLeft')||touch.has('left')?1:0),jump:has('Space','KeyZ','KeyW','ArrowUp')||touch.has('jump'),run:has('ShiftLeft','ShiftRight','KeyX')||touch.has('run')};}
 $('playButton').addEventListener('click',()=>{unlockAudio();navigate(()=>session.play());});$('comicNext').addEventListener('click',()=>{session.advanceComic();consumeEvents();syncScreen();});$('endingMenu').addEventListener('click',()=>navigate(showHome));
 $('controlsButton').addEventListener('click',controls);$('closeControls').addEventListener('click',closeControls);controlsMenu.addEventListener('cancel',e=>{e.preventDefault();closeControls();});
+$('resetProgress').addEventListener('click',()=>{controlsMenu.close();$('resetError').hidden=true;resetMenu.showModal();$('cancelReset').focus();});$('cancelReset').addEventListener('click',cancelReset);$('confirmReset').addEventListener('click',confirmReset);resetMenu.addEventListener('cancel',e=>{e.preventDefault();cancelReset();});
 $('mapBack').addEventListener('click',()=>navigate(showHome));$('startLevelButton').addEventListener('click',()=>navigate(()=>startLevel(selected)));$('resumeButton').addEventListener('click',resume);pauseMenu.addEventListener('cancel',e=>{e.preventDefault();resume();});$('pauseControls').addEventListener('click',controls);$('pauseMap').addEventListener('click',()=>navigate(()=>{selected=session.index;showMap();}));
 $('retryButton').addEventListener('click',()=>{if(session.world.complete){navigate(()=>startLevel(session.index));return;}session.retry();syncScreen();clearInput();canvas.focus();});$('soundButton').addEventListener('click',toggleSound);$('ghostButton').addEventListener('click',()=>{save.ghost=!save.ghost;persist();soundLabels();});$('fullscreenButton').addEventListener('click',fullscreen);for(const id of ['skipReplay','outroSkip'])$(id).addEventListener('click',()=>{session.skip();consumeEvents();});
 $('touchPause').addEventListener('click',pause);canvas.addEventListener('pointerdown',()=>{canvas.focus();unlockAudio();});
 const codes=['KeyA','KeyD','ArrowLeft','ArrowRight','Space','KeyZ','KeyW','ArrowUp','ShiftLeft','ShiftRight','KeyX','KeyR','Escape','KeyM','KeyF'];
 document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||controlsMenu.open||pauseMenu.open)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||controlsMenu.open||pauseMenu.open||resetMenu.open)return;
  if(session.transition){if(codes.includes(e.code)||e.code==='Enter')e.preventDefault();return;}
  if(['menu','map','ending'].includes(session.mode)&&['Space','Enter'].includes(e.code)){e.preventDefault();if(e.repeat||!session.ready)return;const button=e.target.closest?.('button');if(button)button.click();else if(e.code==='Enter'&&session.mode==='map')navigate(()=>startLevel(selected));return;}
  if(session.mode==='map'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();if(session.ready&&!e.repeat)selectLevel(Math.max(0,Math.min(nextLevel(save),selected+(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1))));return;}

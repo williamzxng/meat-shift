@@ -25,6 +25,8 @@ At the girl, the camera eases from its captured current view into a 1.72× close
 
 Records use `meat-shift-v5` in browser storage. Existing v4/v3 records for the first five courses and sound/ghost preferences migrate. The redesigned boss gets a fresh record. Earlier saves are untouched. Progress persists across visits; replay tracks and red scenery marks last for the current level session.
 
+How to play includes Reset progress, available from the title screen or pause menu. Confirmation clears this browser's unlocks, times, bandages, deaths, current run and intro flag, then fades back to the title. Play shows the opening comic again and only the first course is unlocked. Sound and ghost preferences stay. An explicit empty current save prevents legacy records from being imported again; cancel leaves everything intact. The title screen uses a larger logo, raised buttons and a continuous factory rooftop with contact shadows, distant smoke, atmospheric layers and foreground machinery.
+
 ## Movement and presentation
 
 Physics runs at 120 Hz with separate horizontal/vertical collision and forgiving damage boxes. Walk/run speeds are 420/650 pixels per second. Sprint reaches full speed in 110 ms. Ground jumps retain variable height, a 100 ms ledge grace period, and a 120 ms input buffer.
@@ -44,7 +46,7 @@ Sprites have distance-driven footfalls, arm swings, body bounce, jump stretch, l
 
 ## Verification and source
 
-`npm test` runs 60 checks covering both routes in every normal course, all six collectible detours, boss wins/losses, powerful wall launches, immediate release, death skipping, moving death scenes, progression gates, save migration, comic sequencing, timer format, replay retention, grades, paint, and camera coverage, constant-speed replay, smooth finish framing, input guards, and aimed boss attacks. `npm run build:rival` regenerates the opponent recording after physics or geometry changes.
+`npm test` runs 61 checks covering both routes in every normal course, all six collectible detours, boss wins/losses, powerful wall launches, immediate release, death skipping, moving death scenes, progression gates, save migration, progress reset, comic sequencing, timer format, replay retention, grades, paint, and camera coverage, constant-speed replay, smooth finish framing, input guards, and aimed boss attacks. `npm run build:rival` regenerates the opponent recording after physics or geometry changes.
 
 `tests/solve.mjs` supplies ordinary controls through the actual simulation: no teleports, invulnerability, or disabled hazards. Several route plans wait for hazard phases. These establish reachability; player feedback remains useful for difficulty and feel.
 

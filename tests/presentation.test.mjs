@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {World,DT} from '../dist/engine.js';
 import {Session,OUTRO_DURATION} from '../dist/session.js';
 import {sampleFrames,compactAttempts,replayInfo} from '../dist/replay.js';
-import {gradeFor,readProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY} from '../dist/progress.js';
+import {gradeFor,readProgress,resetProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY} from '../dist/progress.js';
 import {viewportFor,endingCamera} from '../dist/camera.js';
 import {ATTACK,attackPose} from '../dist/boss.js';
 import {endingPose} from '../dist/actors.js';
@@ -15,6 +15,17 @@ const campaign=()=>{const save=readProgress({getItem:()=>null},LEVELS);save.leve
 const r=(x,y,w,h)=>({x,y,w,h});
 const flat={id:'test',name:'Test',width:960,height:600,par:2,spawn:{x:40,y:474},solids:[r(0,500,960,100)],saws:[],spikes:[],goal:r(500,468,26,32),bandage:r(300,474,20,14)};
 const tick=(s,n,input={})=>{for(let i=0;i<n;i++)s.tick(input,DT);};
+test('Progress reset survives reload, relocks the campaign and restores the opening comic',()=>{
+ const old={levels:LEVELS.map(()=>({best:8,bandage:true,deaths:42})),sound:false,ghost:true,currentLevel:5,introSeen:true};
+ const data=new Map([[SAVE_KEY,JSON.stringify(old)],['meat-shift-v4',JSON.stringify(old)],['unrelated','keep']]);
+ const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const fresh=resetProgress(storage,LEVELS,old),restored=readProgress(storage,LEVELS);
+ assert.deepEqual(fresh,restored);assert.equal(restored.sound,false);assert.equal(restored.ghost,true);
+ assert.equal(restored.currentLevel,0);assert.equal(nextLevel(restored),0);assert.equal(data.get('unrelated'),'keep');
+ assert.ok(restored.levels.every(r=>r.best===null&&!r.bandage&&r.deaths===0));
+ const s=new Session(LEVELS,RIVAL,restored);assert.equal(s.start(0),true);assert.equal(s.start(1),false);assert.equal(s.start(5),false);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);
+ assert.throws(()=>resetProgress({setItem:()=>{throw new Error('Storage unavailable');}},LEVELS,old));assert.equal(old.levels[5].best,8);
+});
 test('Unlocks require every preceding clear, including all five courses before the boss',()=>{
  const progress=readProgress({getItem:()=>null},LEVELS),s=new Session(LEVELS,RIVAL,progress);
  assert.equal(canEnterLevel(progress,0),true);assert.equal(s.start(5),false);assert.equal(s.start(-1),false);assert.equal(s.start(6),false);
