@@ -3,37 +3,31 @@ import assert from 'node:assert/strict';
 import {World,DT} from '../dist/engine.js';
 import {Session,OUTRO_DURATION} from '../dist/session.js';
 import {sampleFrames,compactAttempts,replayInfo} from '../dist/replay.js';
-import {gradeFor,readProgress,resetProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY} from '../dist/progress.js';
+import {gradeFor,readProgress,resetProgress,recordClear,canEnterLevel,nextLevel,timerText,SAVE_KEY,writeSettings} from '../dist/progress.js';
 import {viewportFor,endingCamera} from '../dist/camera.js';
-import {ATTACK,attackPose} from '../dist/boss.js';
+import {ATTACK,attackPose,wardenPose} from '../dist/boss.js';
 import {endingPose} from '../dist/actors.js';
 import {expression} from '../dist/actors.js';
 import {MapWalker,MAP_ROUTES,MAP_POINTS} from '../dist/city-map.js';
 import {BloodLayer} from '../dist/blood.js';
 import {LEVELS} from '../dist/levels.js';
 import {RIVAL} from '../dist/rival.js';
-import {playPlan,RIVAL_PLAN,BANDAGE_ROUTES,BANDAGE_TIMING} from './solve.mjs';
+import {playPlan,BANDAGE_ROUTES,BANDAGE_TIMING} from './solve.mjs';
 const campaign=()=>{const save=readProgress({getItem:()=>null},LEVELS);save.levels.slice(0,5).forEach(r=>r.best=10);save.raceIntroSeen=true;return new Session(LEVELS,RIVAL,save);};
 const r=(x,y,w,h)=>({x,y,w,h});
 const flat={id:'test',name:'Test',width:960,height:600,par:2,spawn:{x:40,y:474},solids:[r(0,500,960,100)],saws:[],spikes:[],goal:r(500,468,26,32),bandage:r(300,474,20,14)};
 const tick=(s,n,input={})=>{for(let i=0;i<n;i++)s.tick(input,DT);};
-test('Progress reset survives reload, relocks the campaign and restores the opening comic',()=>{
- const old={levels:LEVELS.map(()=>({best:8,bandage:true,deaths:42})),sound:false,ghost:true,currentLevel:5,introSeen:true};
- const data=new Map([[SAVE_KEY,JSON.stringify(old)],['meat-shift-v4',JSON.stringify(old)],['unrelated','keep']]);
- const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
- const fresh=resetProgress(storage,LEVELS,old),restored=readProgress(storage,LEVELS);
- assert.deepEqual(fresh,restored);assert.equal(restored.sound,false);assert.equal(restored.ghost,true);
- assert.equal(restored.currentLevel,0);assert.equal(nextLevel(restored),0);assert.equal(data.get('unrelated'),'keep');
- assert.ok(restored.levels.every(r=>r.best===null&&!r.bandage&&r.deaths===0));
- const s=new Session(LEVELS,RIVAL,restored);assert.equal(s.start(0),true);assert.equal(s.start(1),false);assert.equal(s.start(5),false);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);
- assert.throws(()=>resetProgress({setItem:()=>{throw new Error('Storage unavailable');}},LEVELS,old));assert.equal(old.levels[5].best,8);
+test('Refresh clears all run progress while retaining only audio and ghost preferences',()=>{
+ const old={levels:LEVELS.map(()=>({best:8,bandage:true,deaths:42})),sound:false,music:false,ghost:true,currentLevel:5,introSeen:true,raceIntroSeen:true};
+ const data=new Map([['meat-shift-v5',JSON.stringify(old)],['unrelated','keep']]);const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const fresh=readProgress(storage,LEVELS);assert.ok(fresh.levels.every(r=>r.best===null&&!r.bandage&&r.deaths===0));assert.equal(fresh.sound,false);assert.equal(fresh.music,false);assert.equal(fresh.ghost,true);assert.equal(fresh.currentLevel,0);assert.equal(fresh.introSeen,false);assert.equal(fresh.raceIntroSeen,false);
+ recordClear(fresh,3,{level:LEVELS[3],time:10,collected:true});writeSettings(storage,fresh);assert.equal(fresh.levels[3].best,10);assert.ok(readProgress(storage,LEVELS).levels.every(r=>r.best===null));assert.deepEqual(Object.keys(JSON.parse(data.get(SAVE_KEY))).sort(),['ghost','music','sound']);assert.equal(data.get('unrelated'),'keep');
+ const reset=resetProgress({},LEVELS,fresh);assert.ok(reset.levels.every(r=>r.best===null));assert.equal(reset.sound,false);assert.equal(reset.music,false);const s=new Session(LEVELS,RIVAL,reset);s.play();assert.equal(s.mode,'comic');
 });
-test('Unlocks require every preceding clear, including all five courses before the boss',()=>{
+test('All six stages can be selected immediately, including the boss; invalid stages are rejected',()=>{
  const progress=readProgress({getItem:()=>null},LEVELS),s=new Session(LEVELS,RIVAL,progress);
- assert.equal(canEnterLevel(progress,0),true);assert.equal(s.start(5),false);assert.equal(s.start(-1),false);assert.equal(s.start(6),false);
- for(let i=0;i<5;i++){assert.equal(s.start(i),true);assert.equal(s.start(i+1),false);recordClear(progress,i,{level:LEVELS[i],time:10,collected:false,deaths:0});assert.equal(nextLevel(progress),i+1);assert.equal(canEnterLevel(progress,i+1),true);}
- assert.equal(s.start(5),true);progress.levels[2].best=null;assert.equal(s.start(5),false);assert.equal(s.start(3),false);
- const restored=readProgress({getItem:k=>k===SAVE_KEY?JSON.stringify(progress):null},LEVELS);assert.equal(canEnterLevel(restored,5),false);assert.equal(nextLevel(restored),2);
+ for(let i=0;i<6;i++){assert.equal(canEnterLevel(progress,i),true);assert.equal(s.start(i),true);}
+ for(const i of [-1,6,1.5])assert.equal(s.start(i),false);assert.equal(nextLevel(progress),0);recordClear(progress,0,{level:LEVELS[0],time:10,collected:false});assert.equal(nextLevel(progress),1);assert.equal(canEnterLevel(progress,5),true);
 });
 test('The five-panel opening reveals automatically and accepts rapid advances',()=>{
  const s=new Session(LEVELS,RIVAL);s.play();assert.equal(s.mode,'comic');assert.equal(s.panels,1);tick(s,140);assert.equal(s.panels,2);
@@ -74,18 +68,17 @@ test('Pause freezes play, the race intro, and the rescue sequence',()=>{
   const s=new Session([flat],null);s.start(0);tick(s,40,{move:1});s.pause();const at={x:s.world.player.x,time:s.world.time};tick(s,120,{move:1});assert.equal(s.world.player.x,at.x);assert.equal(s.world.time,at.time);s.resume();finish(s);s.pause();tick(s,300);assert.equal(s.clock,0);s.resume();tick(s,30);assert.ok(s.clock>.2);
   const race=campaign();race.progress.raceIntroSeen=false;race.start(5);tick(race,120);race.pause();tick(race,500);assert.ok(race.clock<1.01);race.resume();tick(race,330);assert.equal(race.mode,'playing');assert.equal(race.progress.raceIntroSeen,true);
 });
-test('The rival is a reproducible legal run, and a normal player route beats it',()=>{
-  const rival=playPlan(5,RIVAL_PLAN),player=playPlan(5,{rival:RIVAL});assert.equal(rival.success,true);assert.equal(rival.world.deaths,0);assert.equal(player.success,true);assert.ok(player.world.time<RIVAL.duration);assert.ok(player.world.boss.history.length>=5);
-  assert.ok(Math.abs(RIVAL.frames[0].x-LEVELS[5].spawn.x)>30);
-  assert.ok(Math.abs(rival.world.time-RIVAL.duration)<DT);assert.equal(rival.world.frames.length,RIVAL.frames.length);
-  for(let i=0;i<RIVAL.frames.length;i++){assert.ok(Math.abs(RIVAL.frames[i].x-rival.world.frames[i].x)<.001);assert.ok(Math.abs(RIVAL.frames[i].y-rival.world.frames[i].y)<.001);}
+test('The Warden flies smoothly above the rooftops and can be beaten with ordinary controls',()=>{
+ const player=playPlan(5,{rival:RIVAL});assert.equal(player.success,true);assert.equal(player.world.deaths,0);assert.ok(player.world.time<RIVAL.duration);assert.ok(player.world.boss.history.length>=5);
+ let last=wardenPose(RIVAL,0);for(let t=DT;t<RIVAL.duration;t+=DT){const p=wardenPose(RIVAL,t);assert.ok(Math.hypot(p.x-last.x,p.y-last.y)<10);assert.ok(p.x>=last.x);const body={x:p.x-20,y:p.y-45,w:65,h:70};assert.ok(!LEVELS[5].solids.some(r=>body.x<r.x+r.w&&body.x+body.w>r.x&&body.y<r.y+r.h&&body.y+body.h>r.y));last=p;}
+ for(const a of player.world.boss.history){const p=wardenPose(RIVAL,a.t-DT);assert.ok(Math.abs(a.sx-p.x-11)<1);assert.ok(Math.abs(a.sy-p.y-22)<1);}
 });
 test('The boss bandage can be carried home before the rival arrives',()=>{
   const run=playPlan(5,{rival:RIVAL,waypoints:BANDAGE_ROUTES[5],wait:BANDAGE_TIMING[5]});assert.ok(run.success&&run.world.collected);assert.ok(run.world.time<RIVAL.duration);assert.equal(run.world.deaths,0);
 });
 test('Race loss records a failed attempt and restarts both racers without a countdown',()=>{
   const s=campaign();s.rival={...RIVAL,duration:1};s.start(5);tick(s,18);while(!s.world.dead)s.tick({},DT);assert.equal(s.world.deathReason,'race');assert.equal(s.world.complete,false);assert.equal(s.world.attempts.length,1);
-  while(s.world.dead)s.tick({},DT);assert.equal(s.mode,'playing');assert.equal(s.world.time,0);assert.equal(s.rivalPose().x,RIVAL.frames[0].x);assert.equal(s.world.deaths,1);assert.equal(s.progress.raceIntroSeen,true);
+  while(s.world.dead)s.tick({},DT);assert.equal(s.mode,'playing');assert.equal(s.world.time,0);assert.equal(s.rivalPose().x,wardenPose(RIVAL,0).x);assert.equal(s.world.deaths,1);assert.equal(s.progress.raceIntroSeen,true);
 });
 test('Winning the race freezes the clock and proceeds to rescue, replay, and victory',()=>{
   const s=campaign();s.start(5);while(s.world.reveal)s.tick({},DT);
@@ -98,11 +91,8 @@ test('Record compaction preserves every attempt and its exact ending',()=>{
   for(const a of attempts){assert.equal(a.frames[0].x,0);assert.equal(a.frames.at(-1).x,300);assert.equal(sampleFrames(a.frames,5).x,150);}
   assert.equal(replayInfo(attempts).duration,10);
 });
-test('Time grades, migrated records, and personal bests use all six levels',()=>{
-  assert.deepEqual([10,13,17,23,24].map(t=>gradeFor(t,10)),['A+','A','B','C','D']);
-  const old={levels:[{best:7,bandage:true,deaths:3}],sound:false,ghost:true,currentLevel:4};const store={getItem:key=>key==='meat-shift-v3'?JSON.stringify(old):null};const save=readProgress(store,LEVELS);
-  assert.equal(save.levels.length,6);assert.equal(save.levels[0].best,7);assert.equal(save.levels[5].best,null);assert.equal(save.sound,false);assert.equal(save.currentLevel,1);
-  const w={level:LEVELS[0],time:8,deaths:4,collected:false};assert.equal(recordClear(save,0,w).newBest,false);assert.equal(save.levels[0].best,7);assert.equal(save.levels[0].bandage,true);w.time=6;assert.equal(recordClear(save,0,w).newBest,true);
+test('Grades and best times improve during the current visit',()=>{
+ assert.deepEqual([10,13,17,23,24].map(t=>gradeFor(t,10)),['A+','A','B','C','D']);const save=readProgress({getItem:()=>null},LEVELS),w={level:LEVELS[0],time:8,deaths:4,collected:true};assert.equal(recordClear(save,0,w).newBest,true);w.time=9;w.collected=false;assert.equal(recordClear(save,0,w).newBest,false);assert.equal(save.levels[0].best,8);assert.equal(save.levels[0].bandage,true);w.time=6;assert.equal(recordClear(save,0,w).newBest,true);
 });
 test('Movement marks attach to floors and walls and remain after the world resets',()=>{
   const w=new World({...flat,solids:[...flat.solids,r(160,300,30,200)]}),blood=new BloodLayer();w.step();for(let i=0;i<50;i++){w.step({move:1});blood.contact(w);}
@@ -121,15 +111,23 @@ test('The villain carries the friend away; the final race keeps her with the pla
 test('The map walker follows the painted streets in both directions, including interrupted selections',()=>{
  const walker=new MapWalker(),segments=MAP_ROUTES.flatMap(route=>route.slice(1).map((b,i)=>[route[i],b]));
  const distance=(p,[a,b])=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a[0]-dx*t,p.y-a[1]-dy*t);};
- for(const target of [5,1,4,0]){walker.select(target);let prev=walker.pose(),limit=3000;while(!walker.arrived&&limit-->0){const p=walker.step(DT);assert.ok(Math.min(...segments.map(s=>distance(p,s)))<1e-7);assert.ok(Math.hypot(p.x-prev.x,p.y-prev.y)<=310*DT+.001);prev=p;}assert.ok(limit>0);assert.ok(Math.abs(prev.x-MAP_POINTS[target][0]*10)<1e-6);assert.ok(Math.abs(prev.y-MAP_POINTS[target][1]*6)<1e-6);}
- walker.select(5);for(let i=0;i<70;i++)walker.step(DT);const before=walker.pose();walker.select(0);const after=walker.step(DT);assert.ok(Math.hypot(after.x-before.x,after.y-before.y)<=310*DT+.001);
+ for(const target of [5,1,4,0]){walker.select(target);let prev=walker.pose(),limit=3000;while(!walker.arrived&&limit-->0){const p=walker.step(DT);assert.ok(Math.min(...segments.map(s=>distance(p,s)))<1e-7);assert.ok(Math.hypot(p.x-prev.x,p.y-prev.y)<=1250*DT+.001);prev=p;}assert.ok(limit>0);assert.ok(Math.abs(prev.x-MAP_POINTS[target][0]*10)<1e-6);assert.ok(Math.abs(prev.y-MAP_POINTS[target][1]*6)<1e-6);}
+ walker.select(5);for(let i=0;i<70;i++)walker.step(DT);const before=walker.pose();walker.select(0);const after=walker.step(DT);assert.ok(Math.hypot(after.x-before.x,after.y-before.y)<=1250*DT+.001);
 });
-test('The race intro is skippable once, is saved, and never returns on retry or re-entry',()=>{
+test('The race intro plays once per visit, skips cleanly, and returns only on refresh',()=>{
  const s=campaign();s.progress.raceIntroSeen=false;s.start(5);assert.equal(s.mode,'raceintro');assert.equal(s.skip(),false);tick(s,70);assert.equal(s.world.time,0);assert.equal(s.skip(),true);tick(s,70);assert.equal(s.mode,'playing');assert.equal(s.progress.raceIntroSeen,true);
  s.retry();while(s.world.dead)s.tick({},DT);assert.equal(s.mode,'playing');s.start(5);assert.equal(s.mode,'playing');
- const restored=readProgress({getItem:k=>k===SAVE_KEY?JSON.stringify(s.progress):null},LEVELS),next=new Session(LEVELS,RIVAL,restored);next.start(5);assert.equal(next.mode,'playing');
+ const restored=readProgress({getItem:k=>k===SAVE_KEY?JSON.stringify(s.progress):null},LEVELS),next=new Session(LEVELS,RIVAL,restored);next.start(5);assert.equal(next.mode,'raceintro');
  const reset=resetProgress({setItem:()=>{}},LEVELS,restored);assert.equal(reset.raceIntroSeen,false);
 });
 test('Faces react to movement, danger and reunion, with independent blinking',()=>{
  assert.equal(expression({vx:650}).mood,'goofy');assert.equal(expression({vy:-500}).mood,'surprised');assert.equal(expression({vy:800}).mood,'scared');assert.equal(expression({mood:'happy'},true).mood,'happy');assert.equal(expression({},true,4).mood,'worried');assert.equal(expression({},false,0,4.2).blink,true);assert.equal(expression({},true,0,4.2).blink,false);
+});
+
+test('Every abduction accelerates fully off-screen on the goal side, even on ultrawide displays',()=>{
+ for(const level of LEVELS.slice(0,5))for(const ratio of [9/16,16/9,32/9]){
+  const view={x:level.goal.x-400,y:level.goal.y-300,width:860*ratio,height:860},dir=level.goal.x>=level.width/2?1:-1;
+  const a=endingPose(level,2.45,view),b=endingPose(level,2.7,view),c=endingPose(level,2.8,view);assert.equal(b.friend.face,dir);assert.ok((c.villain.x-b.villain.x)*dir>(b.villain.x-a.villain.x)*dir*.25);
+  if(dir>0){assert.ok(b.villain.x-40>view.x+view.width);assert.ok(b.friend.x>view.x+view.width);}else{assert.ok(b.villain.x+40<view.x);assert.ok(b.friend.x+30<view.x);}
+ }
 });

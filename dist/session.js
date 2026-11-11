@@ -1,6 +1,7 @@
 import {COMIC_STEP} from './comic.js';
 import {World,PHYSICS} from './engine.js';
-import {replayInfo,sampleFrames} from './replay.js';
+import {replayInfo} from './replay.js';
+import {wardenPose} from './boss.js';
 import {canEnterLevel,readProgress,recordClear} from './progress.js';
 export const OUTRO_DURATION=2.8;
 export class Session{
@@ -22,7 +23,7 @@ export class Session{
   beginRace(){this.progress.raceIntroSeen=true;this.world.reset(PHYSICS.reveal);this.world.events=[];this.mode='playing';this.clock=0;this.events.push({type:'spawn'},{type:'go'});}
   beginReplay(){this.mode='replay';this.inputLock=.5;this.replayTime=0;this.replay=replayInfo(this.world.attempts);this.events.push({type:'replay'});}
   finishReplay(){if(this.mode!=='replay')return;this.mode=this.world.level.boss?'ending':'map';this.clock=0;this.events.push({type:this.mode});}
-  rivalPose(time=this.world.sceneTime){return this.world.level.boss&&this.rival?sampleFrames(this.rival.frames,time):null;}
+  rivalPose(time=this.world.sceneTime){return this.world.level.boss&&this.rival?wardenPose(this.rival,time):null;}
   tick(input,dt){
     if(this.mode==='paused')return;
     this.inputLock=Math.max(0,this.inputLock-dt);

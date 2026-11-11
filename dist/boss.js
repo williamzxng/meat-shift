@@ -1,4 +1,10 @@
 // Each throw aims once, warns first, then follows a fixed arc. No homing.
+export function wardenPose(rival,time){
+ const points=rival.flight,t=Math.max(0,Math.min(1,time/rival.duration));
+ const i=Math.max(0,points.findIndex(p=>p.t>=t)-1),a=points[i],b=points[i+1]||a;
+ const u=Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t||1))),ease=u*u*(3-2*u);
+ return {x:a.x+(b.x-a.x)*ease,y:a.y+(b.y-a.y)*ease+Math.sin(time*3)*7,face:1,bank:Math.sin(u*Math.PI)*.08};
+}
 export const ATTACK={first:1.7,interval:2.15,warning:.58,flight:.62,blast:.34,radius:48};
 export function attackPose(a,time){
  const age=time-a.t,flight=Math.max(0,Math.min(1,(age-ATTACK.warning)/ATTACK.flight));
@@ -10,7 +16,7 @@ export class BossFight{
   const time=world.time,p=world.player,o=world.opponent;
   if(o&&!world.dead&&!world.complete&&time>=this.next){
    const spread=this.volley%3===2?[-72,72]:[0];
-   for(const offset of spread){const a={t:time,sx:o.x+11,sy:o.y,tx:Math.max(20,Math.min(world.level.width-20,p.x+11+p.vx*.18+offset)),ty:p.y+13,r:spread.length>1?38:ATTACK.radius};this.attacks.push(a);this.history.push(a);}
+   for(const offset of spread){const a={t:time,sx:o.x+11,sy:o.y+22,tx:Math.max(20,Math.min(world.level.width-20,p.x+11+p.vx*.18+offset)),ty:p.y+13,r:spread.length>1?38:ATTACK.radius};this.attacks.push(a);this.history.push(a);}
    this.volley++;this.next+=ATTACK.interval;world.events.push({type:'throw',x:o.x+11,y:o.y});
   }
   this.attacks=this.attacks.filter(a=>time-a.t<ATTACK.warning+ATTACK.flight+ATTACK.blast);

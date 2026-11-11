@@ -38,9 +38,12 @@ export function villain(ctx,x,y,time){
   ctx.fillStyle='#412f46';ctx.fillRect(-12,-19,28,25);ctx.fillStyle='#857181';ctx.fillRect(-9,-18,22,20);ctx.fillStyle='#d0c7b2';ctx.fillRect(-8,-31,20,15);ctx.fillStyle='#2b2837';ctx.fillRect(-9,-24,22,5);ctx.fillStyle='#f27b68';ctx.fillRect(-7,-23,6,2);ctx.fillRect(5,-23,6,2);
   ctx.fillStyle='#202c30';ctx.fillRect(-17,-34,38,5);ctx.fillRect(-9,-47,22,15);ctx.fillStyle='#d4a15b';ctx.fillRect(-9,-36,22,3);ctx.fillStyle='#322a37';ctx.fillRect(-4,-18,12,3);ctx.restore();
 }
-export function endingPose(level,time){
+export function endingPose(level,time,view){
   const g=level.goal,clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v);};
   if(level.boss)return {friend:{x:g.x-38*ease(time/.7),y:g.y+3-Math.abs(Math.sin(time*7))*9},villain:{x:g.x+100+time*130,y:g.y-85-time*70},rescued:true,beam:0};
-  const arrive=ease((time-.25)/.7),lift=ease((time-1.05)/.55),leave=ease((time-1.7)/.8);
-  return {friend:{x:g.x+2+leave*260,y:g.y+3-lift*67-leave*160},villain:{x:g.x+200*(1-arrive)+leave*260,y:g.y-85-leave*160},rescued:false,beam:time>1&&time<1.7?1:0};
+  const direction=g.x>=level.width/2?1:-1,arrive=ease((time-.25)/.7),lift=ease((time-1.05)/.55),flight=Math.max(0,(time-1.65)/.95);
+  // Accelerate beyond the current shot; never ease to a visible stop.
+  const edge=view?(direction>0?view.x+view.width-g.x:g.x-view.x):900;
+  const dx=direction*(Math.max(450,edge)+160)*flight*flight,dy=230*flight*flight;
+  return {friend:{x:g.x+2+dx,y:g.y+3-lift*67-dy,face:flight>0?direction:-direction},villain:{x:g.x+direction*200*(1-arrive)+dx,y:g.y-85-dy},rescued:false,beam:time>1&&time<1.7?1:0};
 }

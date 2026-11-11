@@ -19,7 +19,7 @@ export function drawRaceIntro(canvas,time,elapsed){
  figure(c,-181,96,2.8,false,0,time,{grounded:true,mood:'goofy'});
  c.save();c.translate(125+ease*90,38-Math.sin(time*2)*6);c.scale(1.7,1.7);sprite(c,-8,37,-1,true,4,{mood:'worried'},time);villain(c,0,0,time);c.restore();
  c.strokeStyle='#e5bd7e';c.lineWidth=3;c.beginPath();c.moveTo(-47,130);c.lineTo(100,130);c.lineTo(86,122);c.moveTo(100,130);c.lineTo(86,138);c.stroke();
- c.textAlign='center';c.fillStyle='#f2dfb4';c.font='900 38px Impact, sans-serif';c.fillText('ONE LAST CHASE.',0,-139);c.font='bold 13px monospace';c.fillStyle='#c4cda9';c.fillText('BEAT THE WARDEN.',0,-106);c.restore();
+ c.textAlign='center';c.fillStyle='#f2dfb4';c.font='44px Tiny5,monospace';c.fillText('ONE LAST CHASE.',0,-139);c.font='22px Tiny5,monospace';c.fillStyle='#c4cda9';c.fillText('BEAT THE WARDEN.',0,-106);c.restore();
  c.setTransform(canvas.width/w,0,0,canvas.width/w,0,0);c.fillStyle='#081512';c.fillRect(0,0,w,h*.08);c.fillRect(0,h*.92,w,h*.08);
 }
 export function drawEnding(canvas,time,elapsed=3){

@@ -25,7 +25,7 @@ const segments=[];let at=0;for(let i=1;i<points.length;i++){const a=points[i-1],
 export class MapWalker{
  constructor(index=0){this.distance=stops[index];this.target=index;this.stride=0;this.face=1;this.moving=false;}
  select(index){this.target=Math.max(0,Math.min(5,index));}
- step(dt){const delta=stops[this.target]-this.distance,travel=Math.sign(delta)*Math.min(Math.abs(delta),Math.min(dt,.05)*310);this.distance+=travel;this.stride+=Math.abs(travel);this.moving=Math.abs(delta)>.1;const p=this.pose();if(Math.abs(p.dx)>.01)this.face=Math.sign(p.dx)*(travel<0?-1:1);return {...p,face:this.face,moving:this.moving,stride:this.stride};}
+ step(dt){const delta=stops[this.target]-this.distance,travel=Math.sign(delta)*Math.min(Math.abs(delta),Math.min(dt,.05)*1250);this.distance+=travel;this.stride+=Math.abs(travel)*.45;this.moving=Math.abs(delta)>.1;const p=this.pose();if(Math.abs(p.dx)>.01)this.face=Math.sign(p.dx)*(travel<0?-1:1);return {...p,face:this.face,moving:this.moving,stride:this.stride};}
  pose(){const s=segments.find(s=>this.distance<=s.at+s.length)||segments.at(-1),t=Math.max(0,Math.min(1,(this.distance-s.at)/s.length));return {x:s.a[0]+(s.b[0]-s.a[0])*t,y:s.a[1]+(s.b[1]-s.a[1])*t,dx:s.b[0]-s.a[0],dy:s.b[1]-s.a[1]};}
  get arrived(){return Math.abs(this.distance-stops[this.target])<.1;}
 }

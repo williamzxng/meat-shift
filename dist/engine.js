@@ -3,8 +3,8 @@ import {BossFight} from './boss.js';
 export const DT = 1 / 120;
 export const PHYSICS = Object.freeze({
   walk:420, run:650, accel:6400, airAccel:4300, friction:4200, airFriction:130,
-  gravity:2000, fallGravity:2800, jump:820, jumpCut:320,
-  wallJump:950, wallKick:680, wallKickRun:830, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
+  gravity:2000, fallGravity:2800, jump:785, jumpCut:320,
+  wallJump:910, wallKick:650, wallKickRun:790, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
   wallSlide:220, wallSlideStart:180, wallBrake:5000, maxFall:1100,
   coyote:.10, buffer:.12, respawn:.78, reveal:.14, deathHold:.38, deathFade:.14, crumble:.72
 });

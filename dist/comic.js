@@ -16,7 +16,6 @@ function actor(c,x,feet,scale,{friend=false,face=1,pose=0,mood='goofy',angle=0,s
  c.save();c.translate(x,feet);c.rotate(angle);c.scale(scale,scale);sprite(c,-11,-26,face,friend,pose,{...state,mood},time,reduced);c.restore();
 }
 function ship(c,x,y,scale,time,angle=0){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);villain(c,0,0,time);c.restore();}
-function lettering(c,word,x,y,size,angle=0){c.save();c.translate(x,y);c.rotate(angle);c.font=`900 italic ${size}px Impact, 'Arial Black', sans-serif`;c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.lineWidth=8;c.strokeText(word,3,4);c.strokeText(word,0,0);c.fillStyle=paper;c.fillText(word,0,0);c.restore();}
 function surprise(c,x,y,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);poly(c,[[-10,-34],[10,-36],[5,-6],[-4,-6]],paper,ink,3);ellipse(c,0,4,5,5,paper);c.strokeStyle=ink;c.lineWidth=3;c.stroke();c.restore();}
 function scene(c,i,w,h,time,age,reduced){
  const enter=clamp(age/.55),ease=1-(1-enter)**3,t=reduced?0:time;
@@ -49,7 +48,7 @@ function scene(c,i,w,h,time,age,reduced){
   ship(c,279,111-lift,1.8,t,.04);
   // The abandoned flower is the visual link back to the first panel.
   c.strokeStyle='#72834e';c.lineWidth=3;c.beginPath();c.moveTo(163,220);c.lineTo(189,215);c.stroke();ellipse(c,189,215,6,5,'#eaa79a');
-  lettering(c,'YOINK!',110,67,35,-.13);
+  poly(c,[[48,39],[108,39],[108,81],[89,81],[79,99],[79,81],[48,81]],paper,ink,4);surprise(c,78,69,.65);
  }else if(i===3){
   burst(c,145,197,214,'#fff0bc66');dots(c,w,h,'#9d714124');
   actor(c,130,320,7.5,{angle:-.055,mood:age<.5?'idle':'surprised'},t,reduced);
@@ -65,7 +64,8 @@ function scene(c,i,w,h,time,age,reduced){
   burst(c,167,246,34,'#f6d39c');
   actor(c,290+dx,213-dy,4.6,{pose:2,mood:'goofy',angle:.22,state:{vx:650,vy:-600}},t,reduced);
   ship(c,695,64,1.12,t,-.12);actor(c,695,137,1.25,{friend:true,face:-1,pose:4,mood:'surprised'},t,reduced);
-  lettering(c,'FWIP!',466,110,49,-.12);
+  poly(c,[[418,73],[488,73],[488,115],[448,115],[433,130],[433,115],[418,115]],paper,ink,4);
+  for(let k=0;k<3;k++){c.fillStyle=ink;c.fillRect(431+k*17,94,7,7);}
   c.strokeStyle='#f1d9a3';c.lineWidth=3;c.beginPath();c.moveTo(431,155);c.quadraticCurveTo(485,134,565,138);c.moveTo(551,128);c.lineTo(565,138);c.lineTo(550,146);c.stroke();
  }
 }

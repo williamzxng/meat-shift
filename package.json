@@ -1,11 +1,10 @@
 {
   "name": "meat-shift",
-  "version": "7.1.0",
+  "version": "8.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "build:rival": "node scripts/build-rival.mjs"
+    "test": "node --test tests/*.test.mjs"
   }
 }
