@@ -12,7 +12,7 @@ test('Music schedules once on the audio clock, ducks on pause and mutes when hid
  const c=context(),m=new Soundtrack(c);m.update('playing',false,true);const count=c.starts.length;assert.ok(count>0);m.update('playing',false,true);assert.equal(c.starts.length,count);assert.equal(m.theme,'chase');assert.equal(m.bus.gain.value,.19);
  m.update('playing',false,true,true);assert.equal(m.bus.gain.value,.055);m.update('playing',false,false);assert.equal(m.bus.gain.value,0);assert.equal(c.starts.length,count);
  c.currentTime=100;m.update('playing',false,true,false,true);assert.equal(c.starts.length,count);const step=m.step;m.update('playing',false,true);assert.equal(m.step,step+1);c.currentTime+=.11;m.update('playing',false,true);assert.ok(c.starts.length>count&&c.starts.length-count<12);
- m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'map');assert.equal(musicTheme('menu',true),'menu');assert.equal(musicTheme('outro',true),'ending');
+ m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'chase');assert.equal(musicTheme('menu',true),'chase');assert.equal(musicTheme('outro',true),'ending');
 });
 test('Five distinct scores have long phrases, changing harmony, rests and a middle eight',()=>{
  const melodies=new Set();for(const [name,t] of Object.entries(THEMES)){
@@ -22,7 +22,9 @@ test('Five distinct scores have long phrases, changing harmony, rests and a midd
   assert.ok(t.melody.every(bar=>bar.length<8));assert.ok(new Set(t.progression).size>=4);
  }assert.equal(melodies.size,5);
 });
-test('Changing screens releases previous voices without restarting music on deaths or pauses',()=>{
- const c=context(),m=new Soundtrack(c);m.update('menu',false,true);const first=[...m.voices];c.currentTime=.5;m.update('map',false,true);assert.equal(m.theme,'map');assert.ok(first.every(v=>!m.voices.has(v)));
- m.update('playing',false,true);const step=m.step;m.update('playing',false,true,true);m.update('playing',false,true,false);assert.equal(m.step,step);
+test('Menu, comic, map, level, finish and replay keep the same music clock and voices',()=>{
+ const c=context(),m=new Soundtrack(c);m.update('menu',false,true);const first=[...m.voices],next=m.next,step=m.step;
+ for(const mode of ['comic','map','playing','outro','replay','map','menu','playing']){m.update(mode,false,true);assert.equal(m.theme,'chase');assert.equal(m.next,next);assert.equal(m.step,step);assert.ok(first.every(v=>m.voices.has(v)));}
+ m.update('playing',false,true,true);m.update('playing',false,true,false);assert.equal(m.step,step);
+ m.update('playing',true,true);assert.equal(m.theme,'boss');assert.ok(first.every(v=>!m.voices.has(v)));m.update('outro',true,true);assert.equal(m.theme,'ending');
 });

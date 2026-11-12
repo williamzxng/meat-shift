@@ -2,9 +2,9 @@ import {compactAttempts,thinFrames} from './replay.js';
 import {BossFight} from './boss.js';
 export const DT = 1 / 120;
 export const PHYSICS = Object.freeze({
-  walk:420, run:650, accel:6400, airAccel:4300, friction:4200, airFriction:130,
-  gravity:2000, fallGravity:2800, jump:785, jumpCut:320,
-  wallJump:910, wallKick:650, wallKickRun:790, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
+  walk:420, run:650, airWalk:390, airRun:580, accel:6400, airAccel:4300, friction:4200, airFriction:130,
+  gravity:2000, fallGravity:2800, jump:805, jumpCut:320,
+  wallJump:930, wallKick:560, wallKickRun:680, wallKickClimb:380, wallLock:.035, wallGrace:.12, wallDetach:0,
   wallSlide:220, wallSlideStart:180, wallBrake:5000, maxFall:1100,
   coyote:.10, buffer:.12, respawn:.78, reveal:.14, deathHold:.38, deathFade:.14, crumble:.72
 });
@@ -66,7 +66,7 @@ export class World {
     else{this.wallGrace=Math.max(0,this.wallGrace-dt);if(!wall)this.wallTime=0;}
     this.detachTime=wall&&move===-wall?this.detachTime+dt:0;
     if(this.buffer>0){
-      if(this.coyote>0){p.vy=-F.jump;p.grounded=false;this.coyote=0;this.buffer=0;this.events.push({type:'jump',x:p.x+11,y:p.y+26});}
+      if(this.coyote>0){p.vy=-F.jump;p.vx=Math.max(-F.airRun,Math.min(F.airRun,p.vx));p.grounded=false;this.coyote=0;this.buffer=0;this.events.push({type:'jump',x:p.x+11,y:p.y+26});}
       else if((wall||this.wallGrace>0)&&!p.lock){
         const side=wall||this.lastWall;
         const kick=move===side?F.wallKickClimb:input.run?F.wallKickRun:F.wallKick;
@@ -76,9 +76,10 @@ export class World {
       }
     }
     const holdingWall=wall&&!p.grounded&&move!==-wall;
+    if(wall&&move===-wall&&!p.lock&&Math.sign(p.vx)===wall)p.vx=0;
     if(!p.lock){
       if(move){
-        let speed=input.run?F.run:F.walk;
+        let speed=p.grounded?(input.run?F.run:F.walk):(input.run?F.airRun:F.airWalk);
         if(!p.grounded&&p.launch&&Math.sign(p.vx)===move)speed=Math.max(speed,Math.abs(p.vx));
         p.vx=approach(p.vx,move*speed,(p.grounded?F.accel:F.airAccel)*dt);p.face=move;
       }

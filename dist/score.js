@@ -14,7 +14,9 @@ export const THEMES={
   melody:phrase('0:2:5 6:4:3 10:7:5|0:6:4 6:4:3 10:2:5|0:4:5 8:2:6|0:2:4 6:1:3 10:0:5|0:4:5 6:7:3 10:6:5|0:4:4 6:2:3 10:1:4|0:2:5 8:4:6|0:2:4 5:1:3 9:0:7')}
 };
 const degree=(t,n)=>t.tonic+t.scale[((n%7)+7)%7]+12*Math.floor(n/7);
-export const musicTheme=(mode,boss=false)=>mode==='ending'||(['outro','replay'].includes(mode)&&boss)?'ending':mode==='map'?'map':['playing','replay','outro','raceintro'].includes(mode)?boss?'boss':'chase':'menu';
+// Ordinary navigation stays on one uninterrupted score, including the replay.
+// The boss and final reunion are the only musical scene changes.
+export const musicTheme=(mode,boss=false)=>mode==='ending'||(['outro','replay'].includes(mode)&&boss)?'ending':boss&&['playing','raceintro'].includes(mode)?'boss':'chase';
 export function scoreAt(name,step){
  const t=THEMES[name],bar=Math.floor(step/16)%32,i=step%16,section=Math.floor(bar/8),root=t.progression[bar%8],action=name==='chase'||name==='boss',bridge=section===2,events=[];
  const note=(voice,midi,length,volume,pan=0)=>events.push({voice,midi,length,volume,pan});

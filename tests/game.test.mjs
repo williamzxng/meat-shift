@@ -8,7 +8,7 @@ const rect=(x,y,w,h,kind='stone')=>({x,y,w,h,kind});
 const fixture=(changes={})=>({width:960,height:540,spawn:{x:40,y:474},solids:[rect(0,500,960,40)],spikes:[],saws:[],goal:rect(900,468,26,32),bandage:rect(700,400,20,14),...changes});
 const step=(w,n,input={})=>{for(let i=0;i<n;i++)w.step(input);};
 test('A fresh level advances its timer and hazards without any input',()=>{const w=new World(LEVELS[0]),before=sawPosition(w.level.saws[0],0);step(w,60);assert.ok(Math.abs(w.time-.5)<1e-9);assert.equal(w.sceneTime,w.time);assert.ok(Math.abs(sawPosition(w.level.saws[0],w.sceneTime).x-before.x)>20);assert.ok(w.frames.length>1);});
-test('A running ground jump has a controlled rise while retaining horizontal reach',()=>{const w=new World(fixture({width:2000,goal:rect(1900,468,26,32),solids:[rect(0,500,2000,40)]}));step(w,15,{move:1,run:true});const x=w.player.x,y=w.player.y;w.step({move:1,run:true,jump:true});let top=w.player.y;while(!w.player.grounded){w.step({move:1,run:true,jump:true});top=Math.min(top,w.player.y);}assert.ok(y-top>145&&y-top<160);assert.ok(w.player.x-x>470);});
+test('A running ground jump has a controlled rise while retaining horizontal reach',()=>{const w=new World(fixture({width:2000,goal:rect(1900,468,26,32),solids:[rect(0,500,2000,40)]}));step(w,15,{move:1,run:true});const x=w.player.x,y=w.player.y;w.step({move:1,run:true,jump:true});let top=w.player.y;while(!w.player.grounded){w.step({move:1,run:true,jump:true});top=Math.min(top,w.player.y);}assert.ok(y-top>155&&y-top<170);assert.ok(w.player.x-x>420&&w.player.x-x<460);});
 for(let i=0;i<5;i++){
   for(const route of Object.keys(ROUTES[i]))test(`${LEVELS[i].name}: ${route} route finishes with live hazards and no deaths`,()=>{
     const result=playPlan(i,{route});assert.equal(result.world.deaths,0);assert.equal(result.success,true);assert.ok(result.world.time<LEVELS[i].par);
@@ -35,7 +35,7 @@ test('Every spawn is clear of solid geometry and hazards',()=>{
 });
 test('Held jumps retain height while a quick release makes a short hop',()=>{
   const height=n=>{const w=new World(fixture());w.step();let min=w.player.y;for(let i=0;i<150;i++){w.step({jump:i<n});min=Math.min(min,w.player.y);}return 474-min;};
-  assert.ok(height(80)>145&&height(80)<160);assert.ok(height(5)<65);assert.ok(height(80)-height(5)>90);
+  assert.ok(height(80)>155&&height(80)<170);assert.ok(height(5)<65);assert.ok(height(80)-height(5)>90);
 });
 test('Running remains faster than walking and collision stops the player',()=>{
   const a=new World(fixture()),b=new World(fixture());step(a,60,{move:1});step(b,60,{move:1,run:true});assert.ok(b.player.x>a.player.x+35);
@@ -56,13 +56,13 @@ test('Wall contact smoothly brakes a fast fall, even after movement is released'
 });
 test('Wall launch accepts direction-before-jump and preserves its outward speed',()=>{
   const w=new World(fixture({spawn:{x:118,y:250},solids:[rect(140,50,40,450)]}));step(w,10,{move:1});const x=w.player.x;step(w,5,{move:-1});assert.ok(w.player.x<x-3);
-  w.step({move:-1,jump:true});assert.ok(w.player.vy<-870);assert.equal(w.player.vx,-650);
-  step(w,18,{move:-1,jump:true});assert.equal(w.player.vx,-650);assert.ok(w.player.x<x-80);
+  w.step({move:-1,jump:true});assert.ok(w.player.vy<-870);assert.equal(w.player.vx,-560);
+  step(w,18,{move:-1,jump:true});assert.equal(w.player.vx,-560);assert.ok(w.player.x<x-80);
 });
 test('Sprint launches travel faster; holding toward the wall gives a tighter climb',()=>{
   const wall=()=>new World(fixture({height:1500,spawn:{x:118,y:500},solids:[rect(140,0,40,1450)]}));
   const launch=wall(),climb=wall();launch.step({move:-1,run:true,jump:true});climb.step({move:1,run:true,jump:true});
-  assert.equal(launch.player.vx,-790);assert.equal(climb.player.vx,-380);assert.equal(launch.player.vy,climb.player.vy);
+  assert.equal(launch.player.vx,-680);assert.equal(climb.player.vx,-380);assert.equal(launch.player.vy,climb.player.vy);
   step(climb,30,{move:1,jump:true});assert.equal(climb.player.wall,1);climb.step({move:1});climb.step({move:1,jump:true});assert.ok(climb.player.vy<-850);
 });
 test('Sprint reaches full speed within 110 milliseconds and brakes promptly',()=>{

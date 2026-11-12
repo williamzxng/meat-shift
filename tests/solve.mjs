@@ -12,7 +12,7 @@ export const ROUTES=[
   {outer:[2,at(4,.15,{fall:true}),at(4,.6,{hop:true}),at(4,.88),6,14,at(7,.9),at(7,.4,{hop:true}),at(7,.05,{hop:true}),15,11],shortcut:[2,8,12,at(7,.04),15,11]},
   {race:[1,at(2,.14),3,11,5,6,at(7,.18),8,9]}
 ];
-export const TIMING=[{}, {lower:27}, {left:15}, {upper:0,lower:252}, {outer:525,shortcut:39},{race:51}];
+export const TIMING=[{}, {lower:27}, {left:15}, {upper:0,lower:75}, {outer:558,shortcut:39},{race:51}];
 export const BANDAGE_TIMING=[0,0,15,3,30,51];
 export const BANDAGE_ROUTES=[
  [2,at(5,.12),6,7],
