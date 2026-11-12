@@ -52,7 +52,7 @@ const blocks=[
  {x:838,y:196,w:90,h:91,tone:2,tower:true},{x:899,y:279,w:42,h:47,tone:2}
 ];
 export function mapActorScale(width,height){const size=Math.max(.85,Math.min(1.7,Math.min(width/1000,height/600)));return {x:size/(width/1000),y:size/(height/600)};}
-export function drawCityMap(canvas,save,walker,selected,time,dt){
+export function drawCityMap(canvas,save,walker,selected,time,dt,bossCrest){
  const c=canvas.getContext('2d'),box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),pw=Math.round(box.width*ratio),ph=Math.round(box.height*ratio);if(!pw||!ph)return;
  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}c.setTransform(pw/1000,0,0,ph/600,0,0);c.imageSmoothingEnabled=false;
  const sky=c.createLinearGradient(0,0,0,600);sky.addColorStop(0,'#27473e');sky.addColorStop(.5,'#6a8269');sky.addColorStop(1,'#294e46');c.fillStyle=sky;c.fillRect(0,0,1000,600);
@@ -74,7 +74,8 @@ export function drawCityMap(canvas,save,walker,selected,time,dt){
  walker.select(selected);const p=walker.step(dt);
  const drawWalker=()=>{const scale=mapActorScale(box.width,box.height);c.save();c.translate(p.x,p.y);c.scale(scale.x,scale.y);c.fillStyle='#1d3c2b88';c.beginPath();c.ellipse(0,2,14,5,0,0,Math.PI*2);c.fill();sprite(c,-11,-26,p.face,false,0,{grounded:true,vx:p.moving?250:0,stride:p.stride,mood:'goofy'},time);c.restore();};
  // Sort by the ground contact point so alleyways occlude the walker naturally.
- [...blocks.map(b=>({y:b.y,draw:()=>building(c,b,time)})),{y:p.y,draw:drawWalker}].sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
+ const crest={y:MAP_POINTS[5][1]*6,draw:()=>{if(!bossCrest?.complete||!bossCrest.naturalWidth)return;const size=box.width<=650?43:56;c.save();c.translate(MAP_POINTS[5][0]*10,MAP_POINTS[5][1]*6);c.scale(1000/box.width,600/box.height);c.fillStyle='#183226';c.fillRect(-size/2,-size+6,size,size);c.drawImage(bossCrest,-size/2,-size+2,size,size);c.restore();}};
+ [...blocks.map(b=>({y:b.y,draw:()=>building(c,b,time)})),crest,{y:p.y,draw:drawWalker}].sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
  // Warehousing details have ground shadows rather than floating over the map.
  for(const [x,y] of [[60,455],[228,518],[387,509],[659,485],[922,431]]){c.fillStyle='#263f3240';c.fillRect(x+4,y+5,25,14);c.fillStyle='#857552';c.fillRect(x,y-12,22,22);c.strokeStyle='#bca475';c.lineWidth=2;c.strokeRect(x+2,y-10,18,18);c.beginPath();c.moveTo(x+2,y-10);c.lineTo(x+20,y+8);c.stroke();}
  const vignette=c.createLinearGradient(0,0,0,600);vignette.addColorStop(0,'#18362f55');vignette.addColorStop(.3,'#18362f00');vignette.addColorStop(.8,'#18362f00');vignette.addColorStop(1,'#18362faa');c.fillStyle=vignette;c.fillRect(0,0,1000,600);

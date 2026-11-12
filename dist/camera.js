@@ -15,7 +15,7 @@ export function platformArtRect(rect,level,view){
  return {...rect,x:left,w:right-left,h:bottom-rect.y};
 }
 export function endingCamera(start,goal,pixelWidth,pixelHeight,elapsed){
- const t=clamp(elapsed/.88,0,1),ease=t*t*t*(t*(t*6-15)+10),scale=start.scale*Math.exp(Math.log(1.72)*ease);
+ const t=clamp(elapsed/.64,0,1),ease=t*t*t*(t*(t*6-15)+10),scale=start.scale*Math.exp(Math.log(1.72)*ease);
  const width=pixelWidth/scale,height=pixelHeight/scale,cx=start.x+start.width/2,cy=start.y+start.height/2;
  return {scale,width,height,x:cx+(goal.x-45-cx)*ease-width/2,y:cy+(goal.y-55-cy)*ease-height/2};
 }

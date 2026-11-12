@@ -14,13 +14,13 @@ export class Session{
   advanceComic(){if(this.mode!=='comic'||!this.ready)return;if(this.panels<5){this.panels++;this.clock=(this.panels-1)*COMIC_STEP;this.inputLock=.12;}else{this.fadeTo(()=>{this.progress.introSeen=true;this.mode='map';this.events.push({type:'map'});});}}
   start(index){
     if(!canEnterLevel(this.progress,index))return false;
-    this.index=index;this.world=new World(this.levels[index]);this.world.reveal=PHYSICS.reveal;this.world.events=[];
+    this.index=index;this.world=new World(this.levels[index]);this.world.reveal=this.transition?0:PHYSICS.reveal;this.world.events=[];
     this.mode=this.world.level.boss&&!this.progress.raceIntroSeen?'raceintro':'playing';this.clock=0;this.replayTime=0;this.result=null;this.inputLock=this.mode==='raceintro'?.5:0;this.events=[{type:'level'},{type:'spawn'}];return true;
   }
   pause(){if(['playing','raceintro','outro','replay'].includes(this.mode)){this.resumeMode=this.mode;this.mode='paused';}}
   resume(){if(this.mode==='paused')this.mode=this.resumeMode;}
   retry(){if(this.mode==='raceintro'||(this.mode==='paused'&&this.resumeMode==='raceintro')){this.beginRace();return;}if(['playing','paused'].includes(this.mode)){this.mode='playing';this.world.restart();}}
-  beginRace(){this.progress.raceIntroSeen=true;this.world.reset(PHYSICS.reveal);this.world.events=[];this.mode='playing';this.clock=0;this.events.push({type:'spawn'},{type:'go'});}
+  beginRace(){this.progress.raceIntroSeen=true;this.world.reset(this.transition?0:PHYSICS.reveal);this.world.events=[];this.mode='playing';this.clock=0;this.events.push({type:'spawn'},{type:'go'});}
   beginReplay(){this.mode='replay';this.inputLock=.5;this.replayTime=0;this.replay=replayInfo(this.world.attempts);this.events.push({type:'replay'});}
   finishReplay(){if(this.mode!=='replay')return;this.mode=this.world.level.boss?'ending':'map';this.clock=0;this.events.push({type:this.mode});}
   rivalPose(time=this.world.sceneTime){return this.world.level.boss&&this.rival?wardenPose(this.rival,time):null;}

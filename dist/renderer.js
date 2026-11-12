@@ -29,9 +29,10 @@ export class Renderer{
     const count=this.reduced?(type==='death'?8:0):type==='death'?55:type==='collect'?24:type==='walljump'?12:7;
     for(let i=0;i<count;i++)this.particles.push({x,y,vx:(Math.random()-.5)*(type==='death'?600:180),vy:-Math.random()*(type==='death'?430:180),life:type==='death'?.9+Math.random()*.45:.3+Math.random()*.4,color:type==='collect'?'#f1d7a4':type==='death'||type==='walljump'||type==='land'?(i%3?'#dc4a3b':'#9c252c'):'#b9ae80',blood:['death','walljump','land'].includes(type),size:type==='death'?3+Math.random()*7:2+Math.random()*3});
   }
-  update(dt,world){
+  update(dt,world,transitioning=false){
     this.intro=Math.max(0,this.intro-dt);
-    this.spawnEffect=Math.max(0,(this.spawnEffect||0)-dt);
+    // Preserve the gathering effect until the level is visible after entry.
+    if(!transitioning)this.spawnEffect=Math.max(0,(this.spawnEffect||0)-dt);
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=800*dt;p.life-=dt;if(p.blood&&this.blood.catchParticle(world,p))p.life=0;}
     this.particles=this.particles.filter(p=>p.life>0);this.shake=Math.max(0,this.shake-dt*32);this.squash=Math.max(0,this.squash-dt);
     const p=world.player;

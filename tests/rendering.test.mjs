@@ -5,9 +5,13 @@ import {World} from '../dist/engine.js';
 import {Camera} from '../dist/camera.js';
 import {BloodLayer} from '../dist/blood.js';
 import {LEVELS} from '../dist/levels.js';
+import {Session} from '../dist/session.js';
+import {FrontendArt} from '../dist/world-art.js';
+import {drawCityMap,MapWalker} from '../dist/city-map.js';
+import {readProgress} from '../dist/progress.js';
 function context(){
  const fills=[],noop=()=>{},gradient={addColorStop:noop};
- const c=new Proxy({fills,fillRect(x,y,w,h){fills.push({x,y,w,h,color:this.fillStyle});},createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(target,key)=>key in target?target[key]:noop});return c;
+ const c=new Proxy({fills,fillRect(x,y,w,h){fills.push({x,y,w,h,color:this.fillStyle});},drawImage(image,x,y,w,h){fills.push({image,x,y,w,h});},createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(target,key)=>key in target?target[key]:noop});return c;
 }
 function renderer(world){
  const r=Object.create(Renderer.prototype);Object.assign(r,{world,level:world.level,index:1,ctx:context(),camera:new Camera(),scale:.9,ratio:1,pixelWidth:1280,pixelHeight:720,echoes:[],echoClock:0,particles:[],blood:new BloodLayer(),shake:0,squash:0,intro:0,spawnEffect:0,reduced:false});return r;
@@ -25,4 +29,32 @@ test('Airborne finishes clear speed echoes and never produce more from frozen ve
 test('The finish shot draws exactly one hero even with ghost playback and stale echoes',()=>{
  const world=new World(LEVELS[0]),r=renderer(world),actors=[];world.complete=true;world.time=4;world.lastGhost=[{...world.player,t:0},{...world.player,t:10}];r.echoes=[{...world.player,life:.14}];r.sprite=(...args)=>actors.push(args);
  r.draw(world,4,{outro:1.2,ghost:true});assert.equal(actors.filter(a=>!a[3]).length,1);assert.equal(actors.filter(a=>a[3]).length,1);
+});
+
+test('Entering a level preserves its arrival effect through the transition without a second blackout',()=>{
+ const session=new Session(LEVELS,null),r=renderer(session.world);
+ session.fadeTo(()=>{session.start(0);r.setLevel(LEVELS[0],0,session.world);});
+ for(let i=0;i<34;i++){session.tick({},1/60);for(const event of session.events.splice(0))r.emit(event);r.update(1/60,session.world,!!session.transition);}
+ assert.equal(session.transition,null);assert.equal(session.world.reveal,0);assert.ok(r.spawnEffect>.4);
+ for(let i=0;i<30;i++){session.tick({},1/60);r.update(1/60,session.world);}
+ assert.equal(r.spawnEffect,0);assert.ok(session.world.time>.45);
+});
+
+test('The boss crest shares the endpoint with the hero and is painted behind him at both sizes',()=>{
+ const previous=globalThis.devicePixelRatio;globalThis.devicePixelRatio=1;
+ try{for(const [width,height] of [[1280,720],[390,844]]){
+  const c=context(),canvas={getContext:()=>c,getBoundingClientRect:()=>({width,height})},crest={complete:true,naturalWidth:40};
+  drawCityMap(canvas,readProgress({getItem:()=>null},LEVELS),new MapWalker(5),5,0,0,crest);
+  const badge=c.fills.findIndex(f=>f.image===crest),hero=c.fills.findIndex(f=>f.color==='#f47453');assert.ok(badge>=0&&hero>badge);assert.equal(c.fills[badge].x,-c.fills[badge].w/2);
+ }}finally{if(previous===undefined)delete globalThis.devicePixelRatio;else globalThis.devicePixelRatio=previous;}
+});
+
+test('Title buildings and masonry continue below the screen in tall embedded views',()=>{
+ const oldWidth=globalThis.innerWidth,oldHeight=globalThis.innerHeight;
+ try{for(const [width,height] of [[735,1865],[390,1000],[1280,720]]){
+  globalThis.innerWidth=width;globalThis.innerHeight=height;const c=context(),art=Object.create(FrontendArt.prototype);art.canvas={width,getContext:()=>c};art.home(0,true);
+  const unit=Math.min(width/1280,height/720),bottom=height*.32/unit,wall=c.fills.find(f=>f.color==='#233e31'&&f.x===-198);
+  assert.ok(wall.y+wall.h>bottom);assert.ok(c.fills.some(f=>f.w===74&&f.y+f.h>=bottom));
+  for(const color of ['#45675a','#2c4c43'])assert.ok(c.fills.filter(f=>f.color===color&&f.w===92).every(f=>f.y+f.h>bottom));
+ }}finally{if(oldWidth===undefined)delete globalThis.innerWidth;else globalThis.innerWidth=oldWidth;if(oldHeight===undefined)delete globalThis.innerHeight;else globalThis.innerHeight=oldHeight;}
 });

@@ -61,7 +61,7 @@ function selectLevel(index){
 function showMap(){
  clearInput();session.mode='map';if(!canEnterLevel(save,selected))selected=nextLevel(save);
  const coords=MAP_POINTS;
- $('mapNodes').replaceChildren(...LEVELS.map((l,i)=>{const b=document.createElement('button'),r=save.levels[i],clear=r.best!==null;b.className='map-node'+(clear?' cleared':'')+(l.boss?' boss':'');b.style.setProperty('--x',coords[i][0]+'%');b.style.setProperty('--y',coords[i][1]+'%');b.setAttribute('aria-label',`${l.name}${l.boss?', boss':''}, ${clear?'complete':'incomplete'}`);b.innerHTML=`${l.boss?'<img class="boss-skull" src="./skull.svg" alt="">':''}<span class="node-number" aria-hidden="true">${clear?'✓':'·'}</span><span class="node-name">${l.name}</span>${l.boss?'<span class="node-grade">BOSS</span>':''}`;b.addEventListener('click',()=>selectLevel(i));return b;}));
+ $('mapNodes').replaceChildren(...LEVELS.map((l,i)=>{const b=document.createElement('button'),r=save.levels[i],clear=r.best!==null;b.className='map-node'+(clear?' cleared':'')+(l.boss?' boss':'');b.style.setProperty('--x',coords[i][0]+'%');b.style.setProperty('--y',coords[i][1]+'%');b.setAttribute('aria-label',`${l.name}${l.boss?', boss':''}, ${clear?'complete':'incomplete'}`);b.innerHTML=`<span class="node-number" aria-hidden="true">${clear?'✓':'·'}</span><span class="node-name">${l.name}</span>${l.boss?'<span class="node-grade">BOSS</span>':''}`;b.addEventListener('click',()=>selectLevel(i));return b;}));
  selectLevel(selected);syncScreen();$('startLevelButton').focus({preventScroll:true});
 }
 function pause(){if(session.transition)return;session.pause();if(session.mode!=='paused')return;clearInput();syncScreen();soundLabels();text('pauseScene',session.world.level.name);text('pauseTime',timerText(session.world.time));text('pauseDeaths',`${session.world.deaths} retries`);pauseMenu.showModal();$('resumeButton').focus({preventScroll:true});}
@@ -124,7 +124,7 @@ function updateHUD(){
 }
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000||0);last=now;
- if(session.mode!=='paused'){acc+=dt;while(acc>=DT){session.tick(input(),DT);consumeEvents();acc-=DT;}if(['playing','outro','raceintro'].includes(session.mode))renderer.update(dt,session.world);}else acc=0;
+ if(session.mode!=='paused'){acc+=dt;while(acc>=DT){session.tick(input(),DT);consumeEvents();acc-=DT;}if(['playing','outro','raceintro'].includes(session.mode))renderer.update(dt,session.world,!!session.transition);}else acc=0;
  if(session.mode!=='paused')visualTime+=dt;syncScreen();updateHUD();
  const mode=session.mode==='paused'?session.resumeMode:session.mode;
  music?.update(mode,session.world.level.boss,save.music,session.mode==='paused',document.hidden);

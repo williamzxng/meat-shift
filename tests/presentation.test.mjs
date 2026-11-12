@@ -45,7 +45,7 @@ test('Replays use real time even for long attempts, and can be skipped after a b
 });
 test('Ending camera begins at the current view and smoothly settles without overshoot',()=>{
  const start={x:800,y:400,width:1500,height:860,scale:.8},goal={x:1740,y:668},a=endingCamera(start,goal,1200,688,0);assert.equal(a.x,start.x);assert.equal(a.y,start.y);assert.equal(a.scale,start.scale);
- let last=a.scale;for(let i=1;i<=180;i++){const q=endingCamera(start,goal,1200,688,i/120);assert.ok(q.scale>=last&&q.scale<=start.scale*1.720001);assert.ok(q.scale-last<.02);last=q.scale;}const end=endingCamera(start,goal,1200,688,.88);assert.deepEqual(end,endingCamera(start,goal,1200,688,2));assert.ok(Math.abs(end.x+end.width/2-(goal.x-45))<1e-8);
+ let last=a.scale;for(let i=1;i<=180;i++){const q=endingCamera(start,goal,1200,688,i/120);assert.ok(q.scale>=last&&q.scale<=start.scale*1.720001);assert.ok(q.scale-last<.02);last=q.scale;}const end=endingCamera(start,goal,1200,688,.64);assert.deepEqual(end,endingCamera(start,goal,1200,688,2));assert.ok(Math.abs(end.x+end.width/2-(goal.x-45))<1e-8);
 });
 test('Warden attacks warn before throwing, lock their target, and kill only when active',()=>{
  const w=new World({...flat,boss:true});w.opponent={x:600,y:350};while(w.time<ATTACK.first)w.step();assert.equal(w.boss.history.length,1);assert.equal(w.dead,0);const a={...w.boss.history[0]};assert.equal(attackPose(a,w.time).phase,'warning');

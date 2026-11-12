@@ -17,7 +17,9 @@ function input(){
  return path[qaTick++]||{};
 }`);
 source=source.replace('session.tick(input(),DT);consumeEvents();',`if(session.transition||!((qaHold==='spawn'&&session.mode==='playing'&&session.world.time>=.15)||(qaHold==='intro'&&session.mode==='raceintro'&&session.clock>=1)||(qaHold==='outro'&&session.mode==='outro'&&session.clock>=1.4)||(qaHold==='departed'&&session.mode==='outro'&&session.clock>=2.68)||(qaHold==='replay'&&session.mode==='replay'&&session.replayTime>=2.3)||(qaHold==='attack'&&session.mode==='playing'&&session.world.time>=6.8)))session.tick(input(),DT);consumeEvents();`);
-source=`const qaPlans=${JSON.stringify(data)};const qaParams=new URL(location.href).searchParams;let qaHold=qaParams.get('hold');document.addEventListener('keydown',e=>{if(e.code==='KeyC')qaHold=qaHold==='outro'?'replay':'';});\n`+source+`\nconst qaLevel=Number(qaParams.get('level')||0);startLevel(qaLevel);\n`;
+source=source.replace("(qaHold==='spawn'&&", "(qaHold==='arrival'&&session.mode==='playing'&&session.world.time>=.08)||(qaHold==='spawn'&&");
+source=source.replace('renderer.update(dt,session.world,!!session.transition)',"renderer.update(qaHold==='arrival'&&session.world.time>=.08&&!session.transition?0:dt,session.world,!!session.transition)");
+source=`const qaPlans=${JSON.stringify(data)};const qaParams=new URL(location.href).searchParams;let qaHold=qaParams.get('hold');document.addEventListener('keydown',e=>{if(e.code==='KeyC')qaHold=qaHold==='outro'?'replay':'';});\n`+source+`\nconst qaLevel=Number(qaParams.get('level')||0);if(qaHold==='arrival')session.fadeTo(()=>startLevel(qaLevel));else startLevel(qaLevel);\n`;
 await writeFile(new URL('../dist/qa-game.js',import.meta.url),source);
 const html=(await readFile(new URL('../dist/index.html',import.meta.url),'utf8')).replace('src="./game.js"','src="./qa-game.js"');
 await writeFile(new URL('../dist/qa-preview.html',import.meta.url),html);console.log('Local visual harness ready.');
