@@ -34,5 +34,4 @@ export function drawEnding(canvas,time,elapsed=3){
  // The discarded hat closes the Warden's story without another screen.
  c.save();c.translate(257,171);c.rotate(.19);c.fillStyle='#233133';c.fillRect(-26,-5,52,7);c.fillRect(-15,-27,30,22);c.fillStyle='#caa66b';c.fillRect(-15,-11,30,5);c.restore();
  c.restore();
- c.strokeStyle='#d5c99b55';c.lineWidth=1;c.strokeRect(22,22,w-44,h-44);
 }

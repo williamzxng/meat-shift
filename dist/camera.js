@@ -14,6 +14,13 @@ export function platformArtRect(rect,level,view){
  const bottom=rect.y+rect.h>=level.height?Math.max(rect.y+rect.h,view.y+view.height+pad):rect.y+rect.h;
  return {...rect,x:left,w:right-left,h:bottom-rect.y};
 }
+// Continue boundary spike beds sideways, never stretch the height of a tooth.
+export function spikeArtRect(rect,level,view){
+ if(rect.dir!=='up'||rect.y+rect.h<level.height)return rect;
+ const pad=80/(view.scale||1),left=rect.x<=0?Math.min(rect.x,view.x-pad):rect.x;
+ const right=rect.x+rect.w>=level.width?Math.max(rect.x+rect.w,view.x+view.width+pad):rect.x+rect.w;
+ return {...rect,x:left,w:right-left};
+}
 export function endingCamera(start,goal,pixelWidth,pixelHeight,elapsed){
  const t=clamp(elapsed/.64,0,1),ease=t*t*t*(t*(t*6-15)+10),scale=start.scale*Math.exp(Math.log(1.72)*ease);
  const width=pixelWidth/scale,height=pixelHeight/scale,cx=start.x+start.width/2,cy=start.y+start.height/2;

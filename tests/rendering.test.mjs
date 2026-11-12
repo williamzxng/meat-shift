@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Renderer} from '../dist/renderer.js';
 import {World} from '../dist/engine.js';
-import {Camera} from '../dist/camera.js';
+import {Camera,replayCamera} from '../dist/camera.js';
 import {BloodLayer} from '../dist/blood.js';
 import {LEVELS} from '../dist/levels.js';
 import {Session} from '../dist/session.js';
@@ -57,4 +57,13 @@ test('Title buildings and masonry continue below the screen in tall embedded vie
   assert.ok(wall.y+wall.h>bottom);assert.ok(c.fills.some(f=>f.w===74&&f.y+f.h>=bottom));
   for(const color of ['#45675a','#2c4c43'])assert.ok(c.fills.filter(f=>f.color===color&&f.w===92).every(f=>f.y+f.h>bottom));
  }}finally{if(oldWidth===undefined)delete globalThis.innerWidth;else globalThis.innerWidth=oldWidth;if(oldHeight===undefined)delete globalThis.innerHeight;else globalThis.innerHeight=oldHeight;}
+});
+
+test('Every replay has a continuous foundation behind its floor spikes and wall ends',()=>{
+ for(const level of LEVELS)for(const [width,height] of [[1280,720],[3440,1440],[390,844],[735,1865]]){
+  const world=new World(level),r=renderer(world);r.pixelWidth=width;r.pixelHeight=height;r.draw(world,0,{replay:{time:0}});
+  const view=replayCamera(level,width,height),base=r.ctx.fills.find(f=>f.color==='#283b32');assert.ok(base,level.name);
+  assert.ok(base.x<view.x&&base.x+base.w>view.x+view.width,level.name+' sides');assert.ok(base.y+base.h>view.y+view.height,level.name+' bottom');
+  for(const spike of level.spikes.filter(s=>s.dir==='up'&&s.y+s.h>=level.height)){assert.ok(base.y<=spike.y+spike.h&&base.y>=spike.y+spike.h-3,level.name+' spike backing');assert.ok(base.x<=spike.x&&base.x+base.w>=spike.x+spike.w);}
+ }
 });

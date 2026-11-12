@@ -1,5 +1,5 @@
 import {sawPosition,PHYSICS} from './engine.js';
-import {Camera,blackout,clamp,viewportFor,endingCamera,replayCamera,platformArtRect} from './camera.js';
+import {Camera,blackout,clamp,viewportFor,endingCamera,replayCamera,platformArtRect,spikeArtRect} from './camera.js';
 import {ATTACK,attackPose} from './boss.js';
 import {sampleFrames} from './replay.js';
 import {BloodLayer} from './blood.js';
@@ -82,8 +82,8 @@ export class Renderer{
     if(r.gone)return;
     const surface=r;
     r=platformArtRect(r,this.level,{...this.camera,scale:this.scale});if(!this.visible(r))return;
-    const c=this.ctx,a=this.camera,crumble=r.kind==='crumble',machine=r.kind==='machine',grip=r.kind==='grip';
-    c.fillStyle='#12271e88';c.fillRect(r.x+7,r.y+9,r.w,r.h);c.fillStyle=crumble?'#8d7b58':'#374432';c.fillRect(r.x,r.y,r.w,r.h);
+    const c=this.ctx,a=this.camera,crumble=r.kind==='crumble',machine=r.kind==='machine',grip=r.kind==='grip',foundation=r.kind==='foundation';
+    c.fillStyle='#12271e88';c.fillRect(r.x+7,r.y+9,r.w,r.h);c.fillStyle=foundation?'#283b32':crumble?'#8d7b58':'#374432';c.fillRect(r.x,r.y,r.w,r.h);
     c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();
     const yStart=Math.max(0,Math.floor((a.y-r.y)/28)*28),yEnd=Math.min(r.h,a.y+a.height-r.y+28);
     // The boundary fill may grow with the camera; texture coordinates must not.
@@ -91,12 +91,14 @@ export class Renderer{
     const xStart=Math.floor((left-surface.x)/56)*56-56,xEnd=right-surface.x;
     for(let y=yStart;y<yEnd;y+=28)for(let x=xStart;x<xEnd;x+=56){
       const xx=surface.x+x+(y%56===0?0:28),seed=xx+(r.y+y)*89,shade=hash(seed);
-      c.fillStyle=crumble?(shade>.5?'#9b8966':'#857451'):machine?(shade>.5?'#485659':'#424e50'):(shade>.5?'#4a563b':'#425037');c.fillRect(xx+1,r.y+y+2,53,25);
+      c.fillStyle=foundation?(shade>.5?'#344738':'#304334'):crumble?(shade>.5?'#9b8966':'#857451'):machine?(shade>.5?'#485659':'#424e50'):(shade>.5?'#4a563b':'#425037');c.fillRect(xx+1,r.y+y+2,53,25);
       c.fillStyle='#192d2480';c.fillRect(xx+2,r.y+y+27,54,1);
       if(shade>.6){c.fillStyle='#bdaf7428';c.fillRect(xx+8,r.y+y+8,10,2);}
       if(shade<.2&&!crumble){c.fillStyle='#16291e30';c.fillRect(xx+10,r.y+y+5,2,15);}
     }
-    c.restore();c.fillStyle=crumble?'#d4b57f':machine?'#b9c3bb':'#bbbd86';c.fillRect(r.x,r.y,r.w,4);c.fillStyle=crumble?'#756046':machine?'#687c75':'#738153';c.fillRect(r.x,r.y+4,r.w,5);
+    c.restore();
+    if(foundation){c.fillStyle='#6a7156';c.fillRect(r.x,r.y,r.w,4);c.fillStyle='#1c3027';c.fillRect(r.x,r.y+4,r.w,5);return;}
+    c.fillStyle=crumble?'#d4b57f':machine?'#b9c3bb':'#bbbd86';c.fillRect(r.x,r.y,r.w,4);c.fillStyle=crumble?'#756046':machine?'#687c75':'#738153';c.fillRect(r.x,r.y+4,r.w,5);
     for(let x=surface.x+Math.ceil((left-surface.x)/9)*9;x<right;x+=9)if(hash(x)>.5){c.fillStyle=crumble?'#c9aa78':'#8fa25b';c.fillRect(x,r.y-2,5,3);}
     if(!crumble&&!machine&&!grip)for(let x=surface.x+12+Math.ceil((left-surface.x-12)/69)*69;x<right;x+=69){c.fillStyle='#a1ad65';c.fillRect(x,r.y-6,2,6);c.fillRect(x-3,r.y-3,2,3);}
     // Structural details retain their original positions and dimensions too.
@@ -151,12 +153,15 @@ export class Renderer{
     const c=this.ctx,a=this.camera,w=a.width,h=a.height;c.setTransform(this.ratio*this.scale,0,0,this.ratio*this.scale,0,0);c.clearRect(0,0,w,h);this.scenery(time);
     c.save();if(this.shake&&!replay)c.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);c.translate(-Math.round(a.x),-Math.round(a.y));
     this.districtDetails(time);
+    // Scenery beneath the kill floor joins the pit walls all the way offscreen.
+    this.platform({x:0,y:this.level.height-3,w:this.level.width,h:3,kind:'foundation'});
     for(const arrow of this.level.arrows||[]){c.save();c.translate(arrow.x,arrow.y);c.rotate(({up:0,'up-right':Math.PI/4,'up-left':-Math.PI/4,right:Math.PI/2,left:-Math.PI/2,down:Math.PI})[arrow.dir]||0);c.strokeStyle='#d3bd7e80';c.lineWidth=4;c.beginPath();c.moveTo(0,13);c.lineTo(0,-13);c.moveTo(-10,-3);c.lineTo(0,-13);c.lineTo(10,-3);c.stroke();c.restore();}
     for(const r of replay?this.level.solids:world.platforms)this.platform(r);
-    for(const s of this.level.spikes){
-      if(!this.visible(s))continue;const side=s.dir==='left'||s.dir==='right',length=side?s.h:s.w,depth=side?s.w:s.h,count=Math.floor(length/12);
+    for(const source of this.level.spikes){
+      const s=spikeArtRect(source,this.level,{...a,scale:this.scale});
+      if(!this.visible(s))continue;const side=s.dir==='left'||s.dir==='right',length=side?s.h:s.w,depth=side?s.w:s.h,originalLength=side?source.h:source.w,spacing=originalLength/Math.max(1,Math.floor(originalLength/12)),first=s.dir==='up'?-((s.x-source.x)%spacing+spacing)%spacing:0;
       c.save();c.translate(s.x+s.w/2,s.y+s.h/2);c.rotate(s.dir==='down'?Math.PI:s.dir==='left'?-Math.PI/2:s.dir==='right'?Math.PI/2:0);c.translate(-length/2,-depth/2);
-      c.fillStyle='#d9c9a6';c.strokeStyle='#9a6350';c.lineWidth=2;for(let i=0;i<count;i++){const x=i*length/count;c.beginPath();c.moveTo(x,depth);c.lineTo(x+length/count/2,0);c.lineTo(x+length/count,depth);c.fill();c.stroke();}c.fillStyle='#a8674d';c.fillRect(0,depth-3,length,3);c.restore();
+      c.beginPath();c.rect(0,-2,length,depth+4);c.clip();c.fillStyle='#d9c9a6';c.strokeStyle='#9a6350';c.lineWidth=2;for(let x=first;x<length-.001;x+=spacing){c.beginPath();c.moveTo(x,depth);c.lineTo(x+spacing/2,0);c.lineTo(x+spacing,depth);c.fill();c.stroke();}c.fillStyle='#a8674d';c.fillRect(0,depth-3,length,3);c.restore();
     }
     const hazardTime=replay?replay.time:world.sceneTime;for(const s of this.level.saws)this.saw(s,hazardTime);
     this.blood.draw(c,world,hazardTime,this.reduced);

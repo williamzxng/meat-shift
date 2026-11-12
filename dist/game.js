@@ -36,7 +36,7 @@ function syncScreen(){
  $('hud').hidden=!['playing','paused'].includes(mode);$('raceHud').hidden=!session.world.level.boss||!['playing','paused'].includes(mode);
  document.body.dataset.play=String(mode==='playing');
  if(mode!=='paused'&&pauseMenu.open)pauseMenu.close();
- if(mode==='replay'){text('replaySummary',`${session.world.attempts.length} attempts`);canvas.focus({preventScroll:true});}
+ if(mode==='replay'){const count=session.world.attempts.length;text('replaySummary',`${count} attempt${count===1?'':'s'}`);canvas.focus({preventScroll:true});}
  if(mode==='comic'||mode==='ending')canvas.focus({preventScroll:true});
 }
 function consumeEvents(){
@@ -99,7 +99,8 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(session.transition){if(codes.includes(e.code)||e.code==='Enter')e.preventDefault();return;}
- if(['menu','map','ending'].includes(session.mode)&&['Space','Enter'].includes(e.code)){e.preventDefault();if(e.repeat||!session.ready)return;const button=e.target.closest?.('button');if(button)button.click();else if(session.mode==='map'&&frontend.walker.arrived)navigate(()=>startLevel(selected));return;}
+ if(session.mode==='menu'&&e.code==='Space'){e.preventDefault();if(!e.repeat&&session.ready)$('playButton').click();return;}
+ if(['menu','map','ending'].includes(session.mode)&&['Space','Enter'].includes(e.code)){e.preventDefault();if(e.repeat||!session.ready)return;const button=e.target.closest?.('button');if(button)button.click();else if(session.mode==='menu')$('playButton').click();else if(session.mode==='map'&&frontend.walker.arrived)navigate(()=>startLevel(selected));return;}
  if(session.mode==='map'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();if(session.ready&&!e.repeat)selectLevel(Math.max(0,Math.min(LEVELS.length-1,selected+(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1))));return;}
  if(session.mode==='comic'&&['Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat){session.advanceComic();consumeEvents();syncScreen();}return;}
  if(session.mode==='ending'&&e.code==='Escape'){e.preventDefault();if(session.clock>1)navigate(showHome);return;}

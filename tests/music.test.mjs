@@ -12,7 +12,7 @@ test('Music schedules once on the audio clock, ducks on pause and mutes when hid
  const c=context(),m=new Soundtrack(c);m.update('playing',false,true);const count=c.starts.length;assert.ok(count>0);m.update('playing',false,true);assert.equal(c.starts.length,count);assert.equal(m.theme,'chase');assert.equal(m.bus.gain.value,.19);
  m.update('playing',false,true,true);assert.equal(m.bus.gain.value,.055);m.update('playing',false,false);assert.equal(m.bus.gain.value,0);assert.equal(c.starts.length,count);
  c.currentTime=100;m.update('playing',false,true,false,true);assert.equal(c.starts.length,count);const step=m.step;m.update('playing',false,true);assert.equal(m.step,step+1);c.currentTime+=.11;m.update('playing',false,true);assert.ok(c.starts.length>count&&c.starts.length-count<12);
- m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'chase');assert.equal(musicTheme('menu',true),'chase');assert.equal(musicTheme('outro',true),'ending');
+ m.update('playing',true,true);assert.equal(m.theme,'boss');assert.equal(musicTheme('ending'),'ending');assert.equal(musicTheme('map',true),'chase');assert.equal(musicTheme('menu',true),'chase');assert.equal(musicTheme('outro',true),'boss');
 });
 test('Five distinct scores have long phrases, changing harmony, rests and a middle eight',()=>{
  const melodies=new Set();for(const [name,t] of Object.entries(THEMES)){
@@ -26,5 +26,12 @@ test('Menu, comic, map, level, finish and replay keep the same music clock and v
  const c=context(),m=new Soundtrack(c);m.update('menu',false,true);const first=[...m.voices],next=m.next,step=m.step;
  for(const mode of ['comic','map','playing','outro','replay','map','menu','playing']){m.update(mode,false,true);assert.equal(m.theme,'chase');assert.equal(m.next,next);assert.equal(m.step,step);assert.ok(first.every(v=>m.voices.has(v)));}
  m.update('playing',false,true,true);m.update('playing',false,true,false);assert.equal(m.step,step);
- m.update('playing',true,true);assert.equal(m.theme,'boss');assert.ok(first.every(v=>!m.voices.has(v)));m.update('outro',true,true);assert.equal(m.theme,'ending');
+ m.update('playing',true,true);assert.equal(m.theme,'boss');assert.ok(first.every(v=>!m.voices.has(v)));m.update('outro',true,true);assert.equal(m.theme,'boss');
+});
+
+test('The boss score continues through the victory and replay; reunion music starts on The End',()=>{
+ const c=context(),m=new Soundtrack(c);m.update('playing',true,true);const voices=[...m.voices],next=m.next,step=m.step;
+ for(const mode of ['outro','replay']){m.update(mode,true,true);assert.equal(m.theme,'boss');assert.equal(m.next,next);assert.equal(m.step,step);assert.ok(voices.every(v=>m.voices.has(v)));}
+ m.update('ending',true,true);assert.equal(m.theme,'ending');assert.ok(voices.every(v=>!m.voices.has(v)));assert.ok(m.step<=2);
+ const endingNext=m.next,endingStep=m.step;m.update('ending',true,true);assert.equal(m.next,endingNext);assert.equal(m.step,endingStep);
 });

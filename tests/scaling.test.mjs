@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {viewportFor,replayCamera,platformArtRect,Camera} from '../dist/camera.js';
+import {viewportFor,replayCamera,platformArtRect,spikeArtRect,Camera} from '../dist/camera.js';
 import {mapActorScale} from '../dist/city-map.js';
 import {LEVELS} from '../dist/levels.js';
 import {RIVAL} from '../dist/rival.js';
 import {World,DT} from '../dist/engine.js';
 import {playPlan} from './solve.mjs';
-const sizes=[[390,844],[844,390],[1280,720],[3440,1440],[320,480]];
+const sizes=[[390,844],[844,390],[1280,720],[3440,1440],[320,480],[735,1865]];
 test('Map hero keeps gameplay proportions on portrait, landscape and ultrawide screens',()=>{
  for(const [w,h] of sizes){const s=mapActorScale(w,h);assert.ok(Math.abs(s.x*w/1000-s.y*h/600)<1e-9);assert.ok(s.x*w/1000>=.85-1e-9);}
 });
@@ -19,6 +19,14 @@ test('Exposed boundary buildings extend offscreen without altering playable geom
 });
 test('Portrait keeps a readable play scale and oversized views center the level',()=>{
  const v=viewportFor(390,844);assert.ok(v.scale>.6);const c=new Camera();c.resize(4000,3000);const l=LEVELS[0];c.follow({level:l,player:{x:170,y:1004,w:22,h:26}},0,true);assert.equal(c.x,(l.width-4000)/2);assert.equal(c.y,(l.height-3000)/2);
+});
+
+test('Boundary spike artwork continues beyond the replay edge without changing its damage boxes',()=>{
+ for(const level of LEVELS)for(const [width,height] of sizes)for(const spike of level.spikes){
+  const before={...spike},view=replayCamera(level,width,height),art=spikeArtRect(spike,level,view);assert.deepEqual(spike,before);assert.equal(art.y,spike.y);assert.equal(art.h,spike.h);
+  if(spike.dir==='up'&&spike.y+spike.h>=level.height&&spike.x+spike.w>=level.width)assert.ok(art.x+art.w>view.x+view.width);
+  else assert.deepEqual(art,spike);
+ }
 });
 test('The Warden starts well above the player instead of beside him',()=>{const p=RIVAL.flight[0],spawn=LEVELS[5].spawn;assert.ok(Math.abs(p.x-spawn.x)<30);assert.ok(spawn.y-p.y>250);});
 test('The player remains visible throughout every course at all supported aspect ratios',()=>{

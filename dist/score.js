@@ -16,7 +16,7 @@ export const THEMES={
 const degree=(t,n)=>t.tonic+t.scale[((n%7)+7)%7]+12*Math.floor(n/7);
 // Ordinary navigation stays on one uninterrupted score, including the replay.
 // The boss and final reunion are the only musical scene changes.
-export const musicTheme=(mode,boss=false)=>mode==='ending'||(['outro','replay'].includes(mode)&&boss)?'ending':boss&&['playing','raceintro'].includes(mode)?'boss':'chase';
+export const musicTheme=(mode,boss=false)=>mode==='ending'?'ending':boss&&['playing','raceintro','outro','replay'].includes(mode)?'boss':'chase';
 export function scoreAt(name,step){
  const t=THEMES[name],bar=Math.floor(step/16)%32,i=step%16,section=Math.floor(bar/8),root=t.progression[bar%8],action=name==='chase'||name==='boss',bridge=section===2,events=[];
  const note=(voice,midi,length,volume,pan=0)=>events.push({voice,midi,length,volume,pan});
