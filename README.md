@@ -42,6 +42,6 @@ The [Pages workflow](.github/workflows/pages.yml) serves the checked-in `dist/` 
 
 ## Gameplay preview
 
-[![Meat Shift gameplay preview](https://pbs.twimg.com/amplify_video_thumb/2120878317184425984/img/j7eQbemPPhFJQFns.jpg)](https://x.com/willz4400/status/2120878672907514190)
+https://github.com/user-attachments/assets/5d35426f-d07a-4f55-a806-2a3d17b39d72
 
 [Watch the original recording on X](https://x.com/willz4400/status/2120878672907514190).
