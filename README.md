@@ -1,6 +1,6 @@
 # Meat Shift
 
-[Play Meat Shift](https://williamzxng.github.io/meat-shift/)
+[Play Meat Shift](https://williamzxng.github.io/meat-shift/) · [Watch the demo clip on X](https://x.com/willz4400/status/2120878672907514190)
 
 Sprint and wall-jump through five branching factory courses, then chase the Warden. Pick a stage from the city map and beat its target time for a better grade. Hold jump for height or push away from a wall as you jump to launch across a gap.
 
