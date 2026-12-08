@@ -43,5 +43,3 @@ The [Pages workflow](.github/workflows/pages.yml) serves the checked-in `dist/` 
 ## Gameplay preview
 
 https://github.com/user-attachments/assets/5d35426f-d07a-4f55-a806-2a3d17b39d72
-
-[Watch the original recording on X](https://x.com/willz4400/status/2120878672907514190).
