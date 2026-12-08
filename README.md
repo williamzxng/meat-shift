@@ -17,19 +17,31 @@ Meat Shift is a browser precision platformer with five factory courses and a fin
 
 Touch play uses the on-screen movement, jump, and sprint buttons.
 
-## Build process
+## How it was built
 
-I focused on how it feels to run, jump and try again. The movement engine updates 120 times a second. Holding jump changes the ascent, and jumping off a wall adds horizontal velocity. The courses define their geometry, hazards and time targets as data, so each can reuse the same movement rules.
+1. **Start with the feel of movement.** The original project discussion centred on a small platformer where input, physics, and collision could be understood independently. The finished engine steps at 120 Hz. Holding jump changes ascent, and jumping off a wall adds horizontal velocity. The renderer runs on browser frames while the simulation advances in fixed steps.
+2. **Author courses as data.** Each level defines its start, geometry, hazards, goal, and time targets. Course layout lives separately from collisions, so a new route can reuse the movement model. The Warden finale adds chase behavior, attack warnings, and a different failure condition.
+3. **Keep attempts and presentation outside movement.** The session controls the title, comic, map, running level, and finish flow. It records attempt data so failures and the successful run can be replayed. Progress in the current session resets on refresh. Audio and ghost preferences can persist locally.
+4. **Build atmosphere with the browser’s drawing and audio APIs.** Canvas layers the world, character, camera, and effects. Web Audio handles the score and reactive sounds separately from the physics tick.
 
-The session connects the city map, levels, finish and replay. It records attempts for playback. Canvas draws the scene and Web Audio handles the score and sound cues alongside the simulation.
+## Find your way around the code
 
-## What I learned
+| File | Responsibility |
+| --- | --- |
+| [dist/game.js](dist/game.js) | Browser startup, input, UI updates, and fixed-step scheduling |
+| [dist/engine.js](dist/engine.js) and [levels.js](dist/levels.js) | Movement, hazards, timing, level data, and goal checks |
+| [dist/session.js](dist/session.js), [progress.js](dist/progress.js), and [replay.js](dist/replay.js) | Session flow, course progress, and playback of attempts |
+| [dist/boss.js](dist/boss.js) and [rival.js](dist/rival.js) | Warden attacks and chase logic |
+| [dist/renderer.js](dist/renderer.js) and [music.js](dist/music.js) | Canvas presentation and Web Audio scheduling |
 
-I wanted to understand how a set of files adds up to a playable game. Following one jump from keyboard input through the physics tick to the next drawn frame made the roles of input, simulation and rendering clear. It also gave me a way to think about game feel through specific things like jump height, wall-jump direction and reset timing.
+## Run and check a change
+
+Use Node.js 22 or newer. Run `npm start` in the repository root and open `http://127.0.0.1:4173/`. Set `PORT` when you need another port. Run `npm test` separately to check physics, presentation, music, render regressions, and scaling.
+
+The [Pages workflow](.github/workflows/pages.yml) serves the checked-in `dist/` directory from `main`. No bundling step is needed. For a level or movement change, test a short jump, a held jump, a wall jump, a death/reset, and a successful finish. If you change the last stage, also check Warden warnings, pause/resume, and replay. See the [bundled font license](dist/fonts/OFL.txt).
 
 ## Gameplay preview
 
 https://github.com/user-attachments/assets/5d35426f-d07a-4f55-a806-2a3d17b39d72
 
-[Bundled font license](dist/fonts/OFL.txt)
-
+[Watch the original recording on X](https://x.com/willz4400/status/2120878672907514190).
